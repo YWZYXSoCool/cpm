@@ -1,0 +1,25 @@
+{
+  "name": "cpm",
+  "version": "0.0.1",
+  "build": {
+    "cc": "clang",
+    "cflags": [],
+    "defines": ["CJSON_HIDE_SYMBOLS"]
+  },
+  "deps": {
+    "argparse": {
+      "url": "https://github.com/cofyc/argparse.git",
+      "cpm": {
+        "include_dirs": ["."],
+        "sources": ["argparse.c"]
+      }
+    },
+    "cJSON": {
+      "url": "https://github.com/DaveGamble/cJSON.git",
+      "cpm": {
+        "include_dirs": ["."],
+        "sources": ["cJSON.c"]
+      }
+    }
+  }
+}

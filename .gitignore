@@ -1,0 +1,8 @@
+vendor/
+build/
+*.o
+*.obj
+*.plist
+.cache/
+.DS_Store
+Thumbs.db
