@@ -46,55 +46,15 @@ To be continued...
 
 ## Quick Start
 
-### `new` command
+### Hello world!
 
-Not available yet.
-
-### Manual
-
-Create a structure as follows:
-
-```
-- root
-|  - cpm.json
-|  - main.c
-```
-
-Write:
-
-```json
-{
-  "name": "hello-world",
-  "version": "0.0.1",
-  "build": {
-    "cc": "clang",
-    "sources": ["main.c"]
-  }
-}
-```
-
-into the `cpm.json`.
-
-Write:
-
-```c
-#include <stdio.h>
-
-int main() {
-    printf("Hello world!");
-    return 0;
-}
-```
-
-into the `main.c`.
-
-Then run:
+Run:
 
 ```bash
-cpm run
+cpm new hello-world
 ```
 
-It will outputs: `Hello world!`.
+It will create a dir named `hello-world`. If you run it, it will output `Hello world!`
 
 ## Commands
 
@@ -108,10 +68,12 @@ It will outputs: `Hello world!`.
 | remove      | Remove a dependency from `cpm.json`                                |
 | install / i | Install a dependency in `cpm.json` if it isn't in the `vendor` dir |
 | uninstall   | Uninstall a dependency in `cpm.json`                               |
+| new         | Create a new project directory                                     |
+| init        | Initialize a project in the current directory                      |
 
 ## Dependencies
 
-- [Argparse](https://github.com/cofyc/argparse)
+- [argparse](https://github.com/cofyc/argparse)
 - [cJSON](https://github.com/DaveGamble/cJSON)
 
 ## License

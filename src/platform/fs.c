@@ -49,6 +49,21 @@ char *read_file(const char *path) {
     return content;
 }
 
+int write_file(const char *path, const char *content) {
+    if (!path || !content)
+        return -1;
+
+    FILE *file = fopen(path, "wb");
+    if (!file)
+        return -1;
+
+    size_t len = strlen(content);
+    int ret = fwrite(content, 1, len, file) == len ? 0 : -1;
+    if (fclose(file) != 0)
+        ret = -1;
+    return ret;
+}
+
 char *get_cwd(void) {
     char *cwd = getcwd_local(NULL, 0);
     if (!cwd)

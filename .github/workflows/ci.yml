@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux / clang
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang clang-format
+          clang --version
+
+      - name: Fetch vendor dependencies
+        run: |
+          git clone --depth 1 https://github.com/cofyc/argparse.git vendor/argparse
+          git clone --depth 1 https://github.com/DaveGamble/cJSON.git vendor/cJSON
+
+      - name: Bootstrap cpm
+        run: |
+          clang -std=c23 -Wall -Wextra -D_GNU_SOURCE -DCJSON_HIDE_SYMBOLS \
+            -Isrc -Ivendor/argparse -Ivendor/cJSON \
+            src/*/*.c vendor/argparse/argparse.c vendor/cJSON/cJSON.c \
+            -o cpm
+
+      - name: Install dependencies
+        run: |
+          ./cpm --version
+          ./cpm install
+
+      - name: Build and run
+        run: |
+          ./cpm build
+          ./cpm build --release
+          ./cpm run
+
+      - name: Check formatting
+        run: ./cpm fmt --check
+
+      - name: Static analysis
+        run: |
+          for f in src/*/*.c; do
+            clang --analyze -Xanalyzer -analyzer-output=text \
+              -std=c23 -Wall -Wextra -D_GNU_SOURCE -DCJSON_HIDE_SYMBOLS \
+              -Isrc -Ivendor/argparse -Ivendor/cJSON "$f"
+          done
+
+      - name: Clean
+        run: ./cpm clean
+
+  windows:
+    name: Windows / clang
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add LLVM to PATH
+        shell: pwsh
+        run: |
+          foreach ($p in @("C:\Program Files\LLVM\bin", "C:\Program Files (x86)\LLVM\bin")) {
+            if (Test-Path (Join-Path $p "clang.exe")) { echo $p >> $env:GITHUB_PATH }
+          }
+
+      - name: Check toolchain
+        shell: bash
+        run: clang --version
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          ./fixed/cpm.exe --version
+          ./fixed/cpm.exe install
+
+      - name: Build and run
+        shell: bash
+        run: |
+          ./fixed/cpm.exe build
+          ./fixed/cpm.exe run
