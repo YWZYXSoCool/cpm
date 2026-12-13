@@ -4,7 +4,9 @@ A hobbyist package manager for C — ready to use out of the box and extensible.
 
 ## Features
 
-- [x] Dependency system
+- [ ] Dependency system
+  - [x] Pulling by git
+  - [ ] Version parsing
 - [x] Meta-building
 - [x] Debug/Release division
 - [x] Building itself

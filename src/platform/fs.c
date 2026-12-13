@@ -1,3 +1,6 @@
+#ifndef _WIN32
+#    define _XOPEN_SOURCE 500
+#endif
 #define _CRT_SECURE_NO_WARNINGS
 
 #include <errno.h>
