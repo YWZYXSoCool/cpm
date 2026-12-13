@@ -4,7 +4,9 @@
   "build": {
     "cc": "clang",
     "cflags": [],
-    "defines": ["CJSON_HIDE_SYMBOLS"]
+    "defines": ["CJSON_HIDE_SYMBOLS"],
+    "include_dirs": ["src"],
+    "sources": ["src/**/*.c"]
   },
   "deps": {
     "argparse": {
