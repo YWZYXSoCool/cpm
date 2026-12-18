@@ -26,9 +26,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - Stop tracking the local-only `compile_commands.json` and ignore it via `.gitignore`.
-
-## [0.0.1] - 2026-12-13
-
-### Added
-
-Initial development snapshot of cpm.
