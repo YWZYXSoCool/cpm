@@ -13,6 +13,7 @@
 #    include <unistd.h>
 #endif
 
+#include "error.h"
 #include "log.h"
 #include "platform/process.h"
 
@@ -33,7 +34,7 @@ static int sb_reserve(StringBuilder *sb, size_t extra) {
 
     char *data = realloc(sb->data, cap);
     if (!data)
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     sb->data = data;
     sb->cap = cap;
@@ -42,7 +43,7 @@ static int sb_reserve(StringBuilder *sb, size_t extra) {
 
 static int sb_put(StringBuilder *sb, const char *s, size_t n) {
     if (sb_reserve(sb, n) != 0)
-        return -1;
+        return g_last_err;
     memcpy(sb->data + sb->len, s, n);
     sb->len += n;
     sb->data[sb->len] = '\0';
@@ -74,7 +75,7 @@ static int append_arg(StringBuilder *sb, const char *arg) {
         return sb_put(sb, arg, strlen(arg));
 
     if (sb_put_char(sb, '"') != 0)
-        return -1;
+        return g_last_err;
 
     size_t backslashes = 0;
     for (const char *p = arg;; p++) {
@@ -86,24 +87,24 @@ static int append_arg(StringBuilder *sb, const char *arg) {
         if (*p == '"') {
             for (size_t i = 0; i < backslashes * 2 + 1; i++)
                 if (sb_put_char(sb, '\\') != 0)
-                    return -1;
+                    return g_last_err;
             if (sb_put_char(sb, '"') != 0)
-                return -1;
+                return g_last_err;
         } else {
             for (size_t i = 0; i < backslashes; i++)
                 if (sb_put_char(sb, '\\') != 0)
-                    return -1;
+                    return g_last_err;
             if (*p == '\0')
                 break;
             if (sb_put_char(sb, *p) != 0)
-                return -1;
+                return g_last_err;
         }
         backslashes = 0;
     }
 
     for (size_t i = 0; i < backslashes * 2; i++)
         if (sb_put_char(sb, '\\') != 0)
-            return -1;
+            return g_last_err;
 
     return sb_put_char(sb, '"');
 }
@@ -113,13 +114,13 @@ static int append_arg(StringBuilder *sb, const char *arg) {
         return sb_put(sb, arg, strlen(arg));
 
     if (sb_put_char(sb, '\'') != 0)
-        return -1;
+        return g_last_err;
     for (const char *p = arg; *p; p++) {
         if (*p == '\'') {
             if (sb_put(sb, "'\\''", 4) != 0)
-                return -1;
+                return g_last_err;
         } else if (sb_put_char(sb, *p) != 0) {
-            return -1;
+            return g_last_err;
         }
     }
     return sb_put_char(sb, '\'');
@@ -129,11 +130,11 @@ static int append_arg(StringBuilder *sb, const char *arg) {
 static int build_command_line(const char *const argv[], StringBuilder *sb) {
     for (int i = 0; argv[i]; i++) {
         if (i > 0 && sb_put_char(sb, ' ') != 0)
-            return -1;
+            return g_last_err;
         if (append_arg(sb, argv[i]) != 0)
-            return -1;
+            return g_last_err;
     }
-    return 0;
+    return CTUFF_OK;
 }
 
 #ifdef _WIN32
@@ -150,8 +151,8 @@ static int spawn(const char *const argv[], const char *command_line) {
 
     if (!CreateProcessA(NULL, (LPSTR)command_line, NULL, NULL, TRUE, 0, NULL,
                         NULL, &startup_info, &process_info)) {
-        error("Cannot run '%s': %lu\n", argv[0], GetLastError());
-        return -1;
+        return ctuff_err_fmt(CTUFF_ERR_PLATFORM_PROCESS, "Cannot run '%s': %lu",
+                             argv[0], GetLastError());
     }
 
     WaitForSingleObject(process_info.hProcess, INFINITE);
@@ -167,8 +168,8 @@ static int spawn(const char *const argv[], const char *command_line) {
 static int spawn(const char *const argv[]) {
     pid_t pid = fork();
     if (pid < 0) {
-        error("fork failed: %s\n", strerror(errno));
-        return -1;
+        return ctuff_err_fmt(CTUFF_ERR_PLATFORM_PROCESS, "fork failed: %s",
+                             strerror(errno));
     }
 
     if (pid == 0) {
@@ -179,26 +180,26 @@ static int spawn(const char *const argv[]) {
 
     int status;
     if (waitpid(pid, &status, 0) < 0) {
-        error("waitpid failed: %s\n", strerror(errno));
-        return -1;
+        return ctuff_err_fmt(CTUFF_ERR_PLATFORM_PROCESS, "waitpid failed: %s",
+                             strerror(errno));
     }
 
     if (WIFEXITED(status))
         return WEXITSTATUS(status);
     if (WIFSIGNALED(status))
         return 128 + WTERMSIG(status);
-    return -1;
+    return CTUFF_ERR_PLATFORM_PROCESS;
 }
 #endif
 
 int run_command(const char *const argv[]) {
     if (!argv || !argv[0])
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
 
     StringBuilder sb = {0};
     if (build_command_line(argv, &sb) != 0) {
         free(sb.data);
-        return -1;
+        return g_last_err;
     }
 
     debug("Executing: %s\n", sb.data);

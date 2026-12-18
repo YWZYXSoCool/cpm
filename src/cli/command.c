@@ -12,6 +12,7 @@
 #include "cli/command.h"
 #include "config/project.h"
 #include "dep/dep.h"
+#include "error.h"
 #include "log.h"
 #include "platform/file_glob.h"
 #include "platform/fs.h"
@@ -46,13 +47,13 @@ static int collect_project_sources(const BuildConfig *build, Strings *sources) {
 
     for (size_t i = 0; i < ss_len(&build->sources); i++) {
         if (glob_expand(ss_get(&build->sources, i), sources) != 0)
-            return -1;
+            return g_last_err;
     }
-    return 0;
+    return CTUFF_OK;
 }
 
 static int run_build(int use_release, char **artifact) {
-    int ret = -1;
+    int ret = CTUFF_OK;
     const char *cwd = global.cwd;
 
     AUTO(Project) Project project = {0};
@@ -64,14 +65,12 @@ static int run_build(int use_release, char **artifact) {
     target_dir = str_format("%s" CTUFF_PATH_SEP BUILD_DIR CTUFF_PATH_SEP "%s",
                             cwd, use_release ? RELEASE_DIR : DEBUG_DIR);
     if (!target_dir) {
-        error("Cannot build target directory path\n");
+        ctuff_err_fmt(CTUFF_ERR_NOMEM, "Cannot build target directory path");
         goto cleanup;
     }
 
-    if (ensure_dir(target_dir) != 0) {
-        error("Cannot create build directory\n");
+    if (ensure_dir(target_dir) != 0)
         goto cleanup;
-    }
 
     if (project_load(CTUFF_NAME ".json", &project) != 0)
         goto cleanup;
@@ -81,23 +80,21 @@ static int run_build(int use_release, char **artifact) {
     artifact_path = str_format("%s" CTUFF_PATH_SEP "%s" CTUFF_EXE_SUFFIX,
                                target_dir, project.name);
     if (!artifact_path) {
-        error("Cannot build artifact path\n");
+        ctuff_err_fmt(CTUFF_ERR_NOMEM, "Cannot build artifact path");
         goto cleanup;
     }
 
     const char *cc = global.cc ? global.cc : project.build.cc;
     if (!cc) {
-        error("cc(C Compiler) must be set\n");
+        ctuff_err_set(CTUFF_ERR_CLI_CC_UNSET);
         goto cleanup;
     }
 
-    if (collect_project_sources(&project.build, &sources) != 0) {
-        error("Cannot enumerate source files\n");
+    if (collect_project_sources(&project.build, &sources) != 0)
         goto cleanup;
-    }
 
     if (ss_len(&sources) == 0) {
-        error("No source files found\n");
+        ctuff_err_set(CTUFF_ERR_CLI_NO_SOURCE);
         goto cleanup;
     }
 
@@ -119,7 +116,7 @@ static int run_build(int use_release, char **artifact) {
         char *include =
             str_format("-I%s", ss_get(&project.build.include_dirs, i));
         if (!include) {
-            error("Cannot build include argument\n");
+            ctuff_err_fmt(CTUFF_ERR_NOMEM, "Cannot build include argument");
             goto cleanup;
         }
         ss_add(&compile_args, include);
@@ -129,7 +126,7 @@ static int run_build(int use_release, char **artifact) {
     for (size_t i = 0; i < ss_len(&project.build.defines); i++) {
         char *define = str_format("-D%s", ss_get(&project.build.defines, i));
         if (!define) {
-            error("Cannot build define argument\n");
+            ctuff_err_fmt(CTUFF_ERR_NOMEM, "Cannot build define argument");
             goto cleanup;
         }
         ss_add(&compile_args, define);
@@ -145,24 +142,27 @@ static int run_build(int use_release, char **artifact) {
     ss_finalize(&compile_args);
 
     ret = run_command(ss_argv(&compile_args));
-    if (ret != 0)
+    if (ret != 0) {
+        ctuff_err_fmt(CTUFF_ERR_CLI_BUILD_FAILED, "Compiler exited with %d",
+                      ret);
         goto cleanup;
+    }
 
     if (artifact) {
         *artifact = str_dup(artifact_path);
         if (!*artifact) {
-            error("Cannot duplicate artifact path\n");
-            ret = -1;
+            ctuff_err_fmt(CTUFF_ERR_NOMEM, "Cannot duplicate artifact path");
             goto cleanup;
         }
     }
 
+    ctuff_err_set(CTUFF_OK);
     info("Building '%s' successfully!\n", project.name);
 
 cleanup:
     free(artifact_path);
     free(target_dir);
-    return ret;
+    return g_last_err != CTUFF_OK ? g_last_err : ret;
 }
 
 static int build_handler(int argc, const char **argv) {
@@ -185,17 +185,15 @@ static int clean_hanlder(int argc, const char **argv) {
     parse_options(options, 0, argc, argv);
 
     char *build_dir = str_format("%s" CTUFF_PATH_SEP BUILD_DIR, global.cwd);
-    if (!build_dir) {
-        error("Cannot build clean path\n");
-        return -1;
-    }
+    if (!build_dir)
+        return ctuff_err_fmt(CTUFF_ERR_NOMEM, "Cannot build clean path");
 
-    int result = 0;
+    int result = CTUFF_OK;
     if (!path_exists(build_dir)) {
         debug("Nothing to clean: %s\n", build_dir);
     } else if (remove_path(build_dir) != 0) {
-        error("Cannot remove '%s': %s\n", build_dir, strerror(errno));
-        result = -1;
+        free(build_dir);
+        return g_last_err;
     } else {
         info("Removed '%s'\n", build_dir);
     }
@@ -205,7 +203,7 @@ static int clean_hanlder(int argc, const char **argv) {
 }
 
 static int run_handler(int argc, const char **argv) {
-    int ret = -1;
+    int ret = CTUFF_OK;
     int use_release = 0;
 
     AUTO(Strings) Strings run_args = {0};
@@ -227,15 +225,17 @@ static int run_handler(int argc, const char **argv) {
     ss_finalize(&run_args);
 
     ret = run_command(ss_argv(&run_args));
+    if (ret != 0)
+        ctuff_err_set(CTUFF_ERR_CLI_BUILD_FAILED);
 
 cleanup:
     free(artifact);
-    return ret;
+    return g_last_err != CTUFF_OK ? g_last_err : ret;
 }
 
 /// Command 'fmt' handler
 static int fmt_handler(int argc, const char **argv) {
-    int ret = -1;
+    int ret = CTUFF_OK;
     int check_only = 0;
     AUTO(Strings) Strings sources = {0};
     AUTO(Strings) Strings fmt_args = {0};
@@ -251,13 +251,11 @@ static int fmt_handler(int argc, const char **argv) {
             0 ||
         glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.h", &sources) <
             0) {
-        error("Cannot enumerate source files in 'src'\n");
         goto cleanup;
     }
 
     if (ss_len(&sources) == 0) {
         info("No source files to format\n");
-        ret = 0;
         goto cleanup;
     }
 
@@ -271,9 +269,11 @@ static int fmt_handler(int argc, const char **argv) {
     ss_finalize(&fmt_args);
 
     ret = run_command(ss_argv(&fmt_args));
+    if (ret != 0)
+        ctuff_err_set(CTUFF_ERR_CLI_BUILD_FAILED);
 
 cleanup:
-    return ret;
+    return g_last_err != CTUFF_OK ? g_last_err : ret;
 }
 
 static int add_handler(int argc, const char **argv) {
@@ -281,10 +281,9 @@ static int add_handler(int argc, const char **argv) {
         OPT_END(),
     };
     argc = parse_options(options, 0, argc, argv);
-    if (argc != 2) {
-        error("Usage: " CTUFF_NAME " add <name> <url>\n");
-        return -1;
-    }
+    if (argc != 2)
+        return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG,
+                             "Usage: " CTUFF_NAME " add <name> <url>");
     return dep_add(argv[0], argv[1]);
 }
 
@@ -293,10 +292,9 @@ static int remove_handler(int argc, const char **argv) {
         OPT_END(),
     };
     argc = parse_options(options, 0, argc, argv);
-    if (argc != 1) {
-        error("Usage: " CTUFF_NAME " remove <name>\n");
-        return -1;
-    }
+    if (argc != 1)
+        return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG,
+                             "Usage: " CTUFF_NAME " remove <name>");
     return dep_remove(argv[0]);
 }
 
@@ -305,10 +303,9 @@ static int install_handler(int argc, const char **argv) {
         OPT_END(),
     };
     argc = parse_options(options, 0, argc, argv);
-    if (argc != 0) {
-        error("Usage: " CTUFF_NAME " install\n");
-        return -1;
-    }
+    if (argc != 0)
+        return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG,
+                             "Usage: " CTUFF_NAME " install");
     return dep_install_all();
 }
 
@@ -317,10 +314,9 @@ static int uninstall_handler(int argc, const char **argv) {
         OPT_END(),
     };
     argc = parse_options(options, 0, argc, argv);
-    if (argc > 1) {
-        error("Usage: " CTUFF_NAME " uninstall [name]\n");
-        return -1;
-    }
+    if (argc > 1)
+        return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG,
+                             "Usage: " CTUFF_NAME " uninstall [name]");
     return dep_uninstall(argc == 1 ? argv[0] : NULL);
 }
 
@@ -358,17 +354,18 @@ static int valid_dir_name(const char *name) {
 static int create_default_config(const char *dir, const char *name) {
     char *path = str_format("%s%s" CTUFF_NAME ".json", dir, CTUFF_PATH_SEP);
     if (!path)
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     if (path_exists(path)) {
-        error("'%s' already exists\n", path);
+        ctuff_err_fmt(CTUFF_ERR_CLI_ALREADY_EXISTS, "'%s' already exists",
+                      path);
         free(path);
-        return -1;
+        return g_last_err;
     }
 
     cJSON *config = cJSON_CreateObject();
     char *text = NULL;
-    int ret = -1;
+    ctuff_err_set(CTUFF_ERR_NOMEM);
     if (!config)
         goto cleanup;
 
@@ -414,36 +411,36 @@ static int create_default_config(const char *dir, const char *name) {
     if (!output)
         goto cleanup;
 
-    ret = write_file(path, output);
-    free(output);
-    if (ret != 0) {
-        error("Cannot write '%s'\n", path);
+    if (write_file(path, output) != CTUFF_OK) {
+        free(output);
         goto cleanup;
     }
+    free(output);
 
+    ctuff_err_set(CTUFF_OK);
     info("Created '%s'\n", path);
 
 cleanup:
     free(text);
     cJSON_Delete(config);
     free(path);
-    return ret;
+    return g_last_err;
 }
 
 static int init_in_dir(const char *dir, const char *name) {
     char *src = str_format("%s%ssrc", dir, CTUFF_PATH_SEP);
     if (!src)
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    int ret = -1;
     if (ensure_dir(dir) != 0 || ensure_dir(src) != 0) {
-        error("Cannot create project directories in '%s'\n", dir);
+        ctuff_err_fmt(CTUFF_ERR_PLATFORM_DIR,
+                      "Cannot create project directories in '%s'", dir);
     } else {
-        ret = create_default_config(dir, name);
+        create_default_config(dir, name);
     }
 
     free(src);
-    return ret;
+    return g_last_err;
 }
 
 static int init_handler(int argc, const char **argv) {
@@ -451,16 +448,14 @@ static int init_handler(int argc, const char **argv) {
         OPT_END(),
     };
     argc = parse_options(options, 0, argc, argv);
-    if (argc != 0) {
-        error("Usage: " CTUFF_NAME " init\n");
-        return -1;
-    }
+    if (argc != 0)
+        return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG,
+                             "Usage: " CTUFF_NAME " init");
 
     char *name = dir_name(global.cwd);
-    if (!name) {
-        error("Cannot determine the project name\n");
-        return -1;
-    }
+    if (!name)
+        return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG,
+                             "Cannot determine the project name");
 
     int ret = init_in_dir(global.cwd, name);
     free(name);
@@ -472,30 +467,27 @@ static int new_handler(int argc, const char **argv) {
         OPT_END(),
     };
     argc = parse_options(options, 0, argc, argv);
-    if (argc != 1) {
-        error("Usage: " CTUFF_NAME " new <name>\n");
-        return -1;
-    }
+    if (argc != 1)
+        return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG,
+                             "Usage: " CTUFF_NAME " new <name>");
 
     const char *name = argv[0];
-    if (!valid_dir_name(name)) {
-        error("Invalid project name: %s\n", name);
-        return -1;
-    }
+    if (!valid_dir_name(name))
+        return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG, "Invalid project name: %s",
+                             name);
 
     char *dir = str_format("%s%s%s", global.cwd, CTUFF_PATH_SEP, name);
     if (!dir)
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    int ret = -1;
     if (path_exists(dir)) {
-        error("'%s' already exists\n", dir);
+        ctuff_err_fmt(CTUFF_ERR_CLI_ALREADY_EXISTS, "'%s' already exists", dir);
     } else {
-        ret = init_in_dir(dir, name);
+        init_in_dir(dir, name);
     }
 
     free(dir);
-    return ret;
+    return g_last_err;
 }
 
 Command commands[] = {

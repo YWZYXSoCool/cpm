@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "error.h"
 #include "str.h"
 
 char *str_format(const char *fmt, ...) {
@@ -16,6 +17,7 @@ char *str_format(const char *fmt, ...) {
     va_end(args);
     if (len < 0) {
         va_end(copy);
+        ctuff_err_set(CTUFF_ERR_NOMEM);
         return NULL;
     }
 
@@ -28,8 +30,10 @@ char *str_format(const char *fmt, ...) {
 }
 
 char *str_dup(const char *s) {
-    if (!s)
+    if (!s) {
+        ctuff_err_set(CTUFF_ERR_INVALID_ARG);
         return NULL;
+    }
     size_t len = strlen(s) + 1;
     char *copy = malloc(len);
     if (copy)

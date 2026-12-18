@@ -20,7 +20,7 @@
 #    define getcwd_local getcwd
 #endif
 
-#include "log.h"
+#include "error.h"
 #include "platform/fs.h"
 #include "platform/platform.h"
 #include "str.h"
@@ -54,23 +54,26 @@ char *read_file(const char *path) {
 
 int write_file(const char *path, const char *content) {
     if (!path || !content)
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
 
     FILE *file = fopen(path, "wb");
     if (!file)
-        return -1;
+        return ctuff_err_fmt(CTUFF_ERR_PLATFORM_FILE, "Cannot open '%s'", path);
 
     size_t len = strlen(content);
-    int ret = fwrite(content, 1, len, file) == len ? 0 : -1;
+    int failed = fwrite(content, 1, len, file) != len;
     if (fclose(file) != 0)
-        ret = -1;
-    return ret;
+        failed = 1;
+    if (failed)
+        return ctuff_err_fmt(CTUFF_ERR_PLATFORM_FILE, "Cannot write '%s'",
+                             path);
+    return CTUFF_OK;
 }
 
 char *get_cwd(void) {
     char *cwd = getcwd_local(NULL, 0);
     if (!cwd)
-        error("getcwd: %s\n", strerror(errno));
+        ctuff_err_fmt(CTUFF_ERR_PLATFORM_DIR, "getcwd: %s", strerror(errno));
     return cwd;
 }
 
@@ -101,48 +104,54 @@ static int make_dir(const char *path) {
 static int remove_entry(const char *path) {
     DWORD attributes = GetFileAttributesA(path);
     if (attributes == INVALID_FILE_ATTRIBUTES)
-        return -1;
+        return ctuff_err_fmt(CTUFF_ERR_PLATFORM_FILE, "Cannot access '%s'",
+                             path);
 
     if (attributes & FILE_ATTRIBUTE_READONLY)
         SetFileAttributesA(path, attributes & ~FILE_ATTRIBUTE_READONLY);
 
     if (!(attributes & FILE_ATTRIBUTE_DIRECTORY))
-        return DeleteFileA(path) ? 0 : -1;
+        return DeleteFileA(path) ? CTUFF_OK
+                                 : ctuff_err_fmt(CTUFF_ERR_PLATFORM_FILE,
+                                                 "Cannot delete '%s'", path);
 
     char *pattern = str_format("%s\\*", path);
     if (!pattern)
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     WIN32_FIND_DATAA entry;
     HANDLE handle = FindFirstFileA(pattern, &entry);
     free(pattern);
     if (handle == INVALID_HANDLE_VALUE)
-        return -1;
+        return ctuff_err_fmt(CTUFF_ERR_PLATFORM_DIR, "Cannot enumerate '%s'",
+                             path);
 
-    int result = 0;
+    int result = CTUFF_OK;
     do {
         if (streq(entry.cFileName, ".") || streq(entry.cFileName, ".."))
             continue;
 
         char *child = str_format("%s\\%s", path, entry.cFileName);
         if (!child) {
-            result = -1;
+            result = ctuff_err_set(CTUFF_ERR_NOMEM);
             break;
         }
 
         int removed = remove_entry(child);
         free(child);
-        if (removed != 0) {
-            result = -1;
+        if (removed != CTUFF_OK) {
+            result = g_last_err;
             break;
         }
     } while (FindNextFileA(handle, &entry));
 
     FindClose(handle);
-    if (result != 0)
-        return -1;
+    if (result != CTUFF_OK)
+        return result;
 
-    return RemoveDirectoryA(path) ? 0 : -1;
+    return RemoveDirectoryA(path) ? CTUFF_OK
+                                  : ctuff_err_fmt(CTUFF_ERR_PLATFORM_DIR,
+                                                  "Cannot remove '%s'", path);
 }
 #else
 static int remove_callback(const char *path, const struct stat *sb, int type,
@@ -158,22 +167,26 @@ int remove_path(const char *path) {
 #ifdef _WIN32
     return remove_entry(path);
 #else
-    return nftw(path, remove_callback, 64, FTW_DEPTH | FTW_PHYS);
+    int ret = nftw(path, remove_callback, 64, FTW_DEPTH | FTW_PHYS);
+    if (ret != 0)
+        return ctuff_err_fmt(CTUFF_ERR_PLATFORM_FILE, "Cannot remove '%s'",
+                             path);
+    return CTUFF_OK;
 #endif
 }
 
 int ensure_dir(const char *dir) {
     if (!dir || !*dir)
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
 
     if (path_exists(dir))
-        return 0;
+        return CTUFF_OK;
 
     char *tmp = str_dup(dir);
     if (!tmp)
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    int result = 0;
+    int result = CTUFF_OK;
     for (char *p = tmp + 1; *p; p++) {
         if (!is_separator(*p))
             continue;
@@ -183,7 +196,7 @@ int ensure_dir(const char *dir) {
 
         if (!path_exists(tmp)) {
             if (make_dir(tmp) != 0 && errno != EEXIST) {
-                result = -1;
+                result = CTUFF_ERR_PLATFORM_DIR;
                 break;
             }
         }
@@ -191,11 +204,13 @@ int ensure_dir(const char *dir) {
         *p = separator;
     }
 
-    if (result == 0 && !path_exists(tmp)) {
+    if (result == CTUFF_OK && !path_exists(tmp)) {
         if (make_dir(tmp) != 0 && errno != EEXIST)
-            result = -1;
+            result = CTUFF_ERR_PLATFORM_DIR;
     }
 
     free(tmp);
-    return result;
+    if (result != CTUFF_OK)
+        return ctuff_err_fmt(CTUFF_ERR_PLATFORM_DIR, "Cannot create '%s'", dir);
+    return CTUFF_OK;
 }

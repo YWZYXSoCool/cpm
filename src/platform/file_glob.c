@@ -14,6 +14,7 @@
 #    include <sys/types.h>
 #endif
 
+#include "error.h"
 #include "platform/file_glob.h"
 #include "platform/platform.h"
 #include "str.h"
@@ -56,22 +57,22 @@ static int collect_files(const char *dir, const char *file_pattern,
                          Strings *out) {
     char *sub_pattern = str_format("%s%s*", dir, CTUFF_PATH_SEP);
     if (!sub_pattern)
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     WIN32_FIND_DATAA entry;
     HANDLE handle = FindFirstFileA(sub_pattern, &entry);
     free(sub_pattern);
     if (handle == INVALID_HANDLE_VALUE)
-        return 0;
+        return CTUFF_OK;
 
-    int ret = 0;
+    int ret = CTUFF_OK;
     do {
         if (streq(entry.cFileName, ".") || streq(entry.cFileName, ".."))
             continue;
 
         char *path = str_format("%s%s%s", dir, CTUFF_PATH_SEP, entry.cFileName);
         if (!path) {
-            ret = -1;
+            ret = g_last_err;
             break;
         }
 
@@ -81,13 +82,13 @@ static int collect_files(const char *dir, const char *file_pattern,
         } else if (wildcard_match(file_pattern, entry.cFileName)) {
             if (ss_adopt(out, path) != 0) {
                 free(path);
-                ret = -1;
+                ret = g_last_err;
             }
         } else {
             free(path);
         }
 
-        if (ret != 0)
+        if (ret != CTUFF_OK)
             break;
     } while (FindNextFileA(handle, &entry));
 
@@ -99,9 +100,9 @@ static int collect_files(const char *dir, const char *file_pattern,
                          Strings *out) {
     DIR *dp = opendir(dir);
     if (!dp)
-        return 0;
+        return CTUFF_OK;
 
-    int ret = 0;
+    int ret = CTUFF_OK;
     struct dirent *entry;
     while ((entry = readdir(dp)) != NULL) {
         if (streq(entry->d_name, ".") || streq(entry->d_name, ".."))
@@ -109,7 +110,7 @@ static int collect_files(const char *dir, const char *file_pattern,
 
         char *path = str_format("%s%s%s", dir, CTUFF_PATH_SEP, entry->d_name);
         if (!path) {
-            ret = -1;
+            ret = g_last_err;
             break;
         }
 
@@ -120,13 +121,13 @@ static int collect_files(const char *dir, const char *file_pattern,
         } else if (wildcard_match(file_pattern, entry->d_name)) {
             if (ss_adopt(out, path) != 0) {
                 free(path);
-                ret = -1;
+                ret = g_last_err;
             }
         } else {
             free(path);
         }
 
-        if (ret != 0)
+        if (ret != CTUFF_OK)
             break;
     }
 
@@ -151,9 +152,9 @@ int glob_expand(const char *pattern, Strings *out) {
         WIN32_FIND_DATAA entry;
         HANDLE handle = FindFirstFileA(pattern, &entry);
         if (handle == INVALID_HANDLE_VALUE)
-            return 0;
+            return CTUFF_OK;
 
-        int ret = 0;
+        int ret = CTUFF_OK;
         do {
             if (entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
                 continue;
@@ -162,7 +163,7 @@ int glob_expand(const char *pattern, Strings *out) {
             size_t size = dir_len + (dir_len ? 1 : 0) + name_len + 1;
             char *path = malloc(size);
             if (!path) {
-                ret = -1;
+                ret = ctuff_err_set(CTUFF_ERR_NOMEM);
                 break;
             }
             if (dir_len) {
@@ -174,9 +175,9 @@ int glob_expand(const char *pattern, Strings *out) {
             }
             if (ss_adopt(out, path) != 0) {
                 free(path);
-                ret = -1;
+                ret = g_last_err;
             }
-        } while (FindNextFileA(handle, &entry) && ret == 0);
+        } while (FindNextFileA(handle, &entry) && ret == CTUFF_OK);
 
         FindClose(handle);
         return ret;
@@ -184,18 +185,19 @@ int glob_expand(const char *pattern, Strings *out) {
         glob_t glob_result;
         int result = glob(pattern, 0, NULL, &glob_result);
         if (result == GLOB_NOMATCH)
-            return 0;
+            return CTUFF_OK;
         if (result != 0)
-            return -1;
+            return ctuff_err_fmt(CTUFF_ERR_PLATFORM_GLOB, "Cannot match '%s'",
+                                 pattern);
 
         for (size_t i = 0; i < glob_result.gl_pathc; i++) {
             if (ss_add(out, glob_result.gl_pathv[i]) != 0) {
                 globfree(&glob_result);
-                return -1;
+                return g_last_err;
             }
         }
         globfree(&glob_result);
-        return 0;
+        return CTUFF_OK;
 #endif
     }
 
@@ -216,7 +218,7 @@ int glob_expand(const char *pattern, Strings *out) {
         }
     }
     if (!root)
-        return -1;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     int ret = collect_files(root, file_pattern, out);
     free(root);

@@ -6,6 +6,7 @@
 
 #include "argparse.h"
 #include "cli/command.h"
+#include "error.h"
 #include "log.h"
 #include "platform/fs.h"
 #include "str.h"
@@ -105,7 +106,8 @@ int main(int argc, const char **argv) {
 
     global.cwd = get_cwd();
     if (!global.cwd) {
-        return -1;
+        error("%s\n", ctuff_last_msg());
+        return ctuff_exit_code(g_last_err);
     }
 
     argc =
@@ -135,10 +137,14 @@ int main(int argc, const char **argv) {
         if (!streq(cmd_str, cmd.name))
             continue;
 
-        return cmd.handler(argc, argv);
+        CtuffErr result = cmd.handler(argc, argv);
+        if (result != CTUFF_OK && g_last_err != CTUFF_OK)
+            error("%s\n", ctuff_last_msg());
+        return ctuff_exit_code(result);
     }
 
-    error("Unknown command: %s\n", cmd_str);
+    ctuff_err_fmt(CTUFF_ERR_INVALID_ARG, "Unknown command: %s", cmd_str);
+    error("%s\n", ctuff_last_msg());
 
-    return -1;
+    return ctuff_exit_code(g_last_err);
 }
