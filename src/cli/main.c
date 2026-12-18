@@ -6,8 +6,8 @@
 
 #include "argparse.h"
 #include "cli/command.h"
-#include "common/log.h"
-#include "common/str.h"
+#include "log.h"
+#include "str.h"
 #include "platform/fs.h"
 
 static int show_help = 0;

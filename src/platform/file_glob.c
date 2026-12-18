@@ -14,7 +14,7 @@
 #    include <sys/types.h>
 #endif
 
-#include "common/str.h"
+#include "str.h"
 #include "platform/file_glob.h"
 #include "platform/platform.h"
 

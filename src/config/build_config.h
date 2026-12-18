@@ -2,7 +2,7 @@
 #define CTUFF_BUILD_CONFIG_H
 
 #include "cJSON.h"
-#include "common/strings.h"
+#include "strings.h"
 
 typedef struct {
     char *cc;

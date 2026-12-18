@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Chanaged
 
 - Rename `cpm` to `ctuff`
+- Flatten `src/common/` into `src/`
 
 ## [0.0.1] - 2026-12-13
 

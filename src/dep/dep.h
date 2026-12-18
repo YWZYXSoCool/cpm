@@ -1,7 +1,7 @@
 #ifndef DEP_H
 #define DEP_H
 
-#include "common/strings.h"
+#include "strings.h"
 
 #define VENDOR_DIR "vendor"
 

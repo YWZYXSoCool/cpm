@@ -4,8 +4,8 @@
 #include <stdlib.h>
 
 #include "cJSON.h"
-#include "common/log.h"
-#include "common/str.h"
+#include "log.h"
+#include "str.h"
 #include "config/project.h"
 #include "platform/fs.h"
 

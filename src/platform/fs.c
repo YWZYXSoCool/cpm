@@ -20,8 +20,8 @@
 #    define getcwd_local getcwd
 #endif
 
-#include "common/log.h"
-#include "common/str.h"
+#include "log.h"
+#include "str.h"
 #include "platform/fs.h"
 #include "platform/platform.h"
 

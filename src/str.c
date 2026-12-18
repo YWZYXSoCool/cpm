@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "common/str.h"
+#include "str.h"
 
 char *str_format(const char *fmt, ...) {
     va_list args;

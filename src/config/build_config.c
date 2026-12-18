@@ -2,7 +2,7 @@
 
 #include <stdlib.h>
 
-#include "common/str.h"
+#include "str.h"
 #include "config/build_config.h"
 
 static _Bool get_str_prop(const cJSON *const from, const char *key,

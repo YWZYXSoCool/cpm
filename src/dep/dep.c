@@ -6,9 +6,9 @@
 
 #include "cJSON.h"
 #include "cli/command.h"
-#include "common/log.h"
-#include "common/str.h"
-#include "common/strings.h"
+#include "log.h"
+#include "str.h"
+#include "strings.h"
 #include "config/build_config.h"
 #include "dep/dep.h"
 #include "platform/file_glob.h"

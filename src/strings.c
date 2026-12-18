@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "common/strings.h"
+#include "strings.h"
 
 static int strings_grow(Strings *list, size_t extra) {
     if (extra > SIZE_MAX - list->len)

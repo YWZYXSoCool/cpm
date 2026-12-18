@@ -13,7 +13,7 @@
 #    include <unistd.h>
 #endif
 
-#include "common/log.h"
+#include "log.h"
 #include "platform/process.h"
 
 typedef struct {
