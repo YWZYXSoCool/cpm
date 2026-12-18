@@ -1,5 +1,5 @@
 {
-  "name": "cpm",
+  "name": "ctuff",
   "version": "0.0.1",
   "build": {
     "cc": "clang",
@@ -11,14 +11,14 @@
   "deps": {
     "argparse": {
       "url": "https://github.com/cofyc/argparse.git",
-      "cpm": {
+      "ctuff": {
         "include_dirs": ["."],
         "sources": ["argparse.c"]
       }
     },
     "cJSON": {
       "url": "https://github.com/DaveGamble/cJSON.git",
-      "cpm": {
+      "ctuff": {
         "include_dirs": ["."],
         "sources": ["cJSON.c"]
       }

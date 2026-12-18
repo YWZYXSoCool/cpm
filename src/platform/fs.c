@@ -75,8 +75,8 @@ char *get_cwd(void) {
 }
 
 int path_exists(const char *path) {
-    CPM_STAT_TYPE st;
-    return CPM_STAT_FUNC(path, &st) == 0;
+    CTUFF_STAT_TYPE st;
+    return CTUFF_STAT_FUNC(path, &st) == 0;
 }
 
 static int is_separator(char c) {

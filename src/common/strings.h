@@ -1,5 +1,5 @@
-#ifndef CPM_STRINGS_H
-#define CPM_STRINGS_H
+#ifndef CTUFF_STRINGS_H
+#define CTUFF_STRINGS_H
 
 #include <stddef.h>
 

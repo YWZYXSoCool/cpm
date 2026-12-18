@@ -1,5 +1,5 @@
-#ifndef CPM_FILE_GLOB_H
-#define CPM_FILE_GLOB_H
+#ifndef CTUFF_FILE_GLOB_H
+#define CTUFF_FILE_GLOB_H
 
 #include "common/strings.h"
 

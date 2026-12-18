@@ -40,7 +40,7 @@ int parse_options(struct argparse_option *options, int flags, int argc,
 
 static int collect_project_sources(const BuildConfig *build, Strings *sources) {
     if (ss_len(build->sources) == 0)
-        return glob_expand("src" CPM_PATH_SEP "**" CPM_PATH_SEP "*.c", sources);
+        return glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.c", sources);
 
     for (size_t i = 0; i < ss_len(build->sources); i++) {
         if (glob_expand(ss_get(build->sources, i), sources) != 0)
@@ -59,7 +59,7 @@ static int run_build(int use_release, char **artifact) {
     char *artifact_path = NULL;
     char *target_dir = NULL;
 
-    target_dir = str_format("%s" CPM_PATH_SEP BUILD_DIR CPM_PATH_SEP "%s", cwd,
+    target_dir = str_format("%s" CTUFF_PATH_SEP BUILD_DIR CTUFF_PATH_SEP "%s", cwd,
                             use_release ? RELEASE_DIR : DEBUG_DIR);
     if (!target_dir) {
         error("Cannot build target directory path\n");
@@ -71,13 +71,13 @@ static int run_build(int use_release, char **artifact) {
         goto cleanup;
     }
 
-    project = project_load(CPM_NAME ".json");
+    project = project_load(CTUFF_NAME ".json");
     if (!project)
         goto cleanup;
 
     info("Building '%s'\n", project->name);
 
-    artifact_path = str_format("%s" CPM_PATH_SEP "%s" CPM_EXE_SUFFIX,
+    artifact_path = str_format("%s" CTUFF_PATH_SEP "%s" CTUFF_EXE_SUFFIX,
                                target_dir, project->name);
     if (!artifact_path) {
         error("Cannot build artifact path\n");
@@ -191,7 +191,7 @@ static int clean_cmd(int argc, const char **argv) {
     };
     parse_options(options, 0, argc, argv);
 
-    char *build_dir = str_format("%s" CPM_PATH_SEP BUILD_DIR, global.cwd);
+    char *build_dir = str_format("%s" CTUFF_PATH_SEP BUILD_DIR, global.cwd);
     if (!build_dir) {
         error("Cannot build clean path\n");
         return -1;
@@ -255,8 +255,8 @@ static int fmt_cmd(int argc, const char **argv) {
     };
     parse_options(options, 0, argc, argv);
 
-    if (glob_expand("src" CPM_PATH_SEP "**" CPM_PATH_SEP "*.c", sources) < 0 ||
-        glob_expand("src" CPM_PATH_SEP "**" CPM_PATH_SEP "*.h", sources) < 0) {
+    if (glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.c", sources) < 0 ||
+        glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.h", sources) < 0) {
         error("Cannot enumerate source files in 'src'\n");
         goto cleanup;
     }
@@ -290,7 +290,7 @@ static int add_cmd(int argc, const char **argv) {
     };
     argc = parse_options(options, 0, argc, argv);
     if (argc != 2) {
-        error("Usage: " CPM_NAME " add <name> <url>\n");
+        error("Usage: " CTUFF_NAME " add <name> <url>\n");
         return -1;
     }
     return dep_add(argv[0], argv[1]);
@@ -302,7 +302,7 @@ static int remove_cmd(int argc, const char **argv) {
     };
     argc = parse_options(options, 0, argc, argv);
     if (argc != 1) {
-        error("Usage: " CPM_NAME " remove <name>\n");
+        error("Usage: " CTUFF_NAME " remove <name>\n");
         return -1;
     }
     return dep_remove(argv[0]);
@@ -314,7 +314,7 @@ static int install_cmd(int argc, const char **argv) {
     };
     argc = parse_options(options, 0, argc, argv);
     if (argc != 0) {
-        error("Usage: " CPM_NAME " install\n");
+        error("Usage: " CTUFF_NAME " install\n");
         return -1;
     }
     return dep_install_all();
@@ -326,7 +326,7 @@ static int uninstall_cmd(int argc, const char **argv) {
     };
     argc = parse_options(options, 0, argc, argv);
     if (argc > 1) {
-        error("Usage: " CPM_NAME " uninstall [name]\n");
+        error("Usage: " CTUFF_NAME " uninstall [name]\n");
         return -1;
     }
     return dep_uninstall(argc == 1 ? argv[0] : NULL);
@@ -364,7 +364,7 @@ static int valid_dir_name(const char *name) {
 }
 
 static int create_default_config(const char *dir, const char *name) {
-    char *path = str_format("%s%s" CPM_NAME ".json", dir, CPM_PATH_SEP);
+    char *path = str_format("%s%s" CTUFF_NAME ".json", dir, CTUFF_PATH_SEP);
     if (!path)
         return -1;
 
@@ -439,7 +439,7 @@ cleanup:
 }
 
 static int init_in_dir(const char *dir, const char *name) {
-    char *src = str_format("%s%ssrc", dir, CPM_PATH_SEP);
+    char *src = str_format("%s%ssrc", dir, CTUFF_PATH_SEP);
     if (!src)
         return -1;
 
@@ -460,7 +460,7 @@ static int init_cmd(int argc, const char **argv) {
     };
     argc = parse_options(options, 0, argc, argv);
     if (argc != 0) {
-        error("Usage: " CPM_NAME " init\n");
+        error("Usage: " CTUFF_NAME " init\n");
         return -1;
     }
 
@@ -481,7 +481,7 @@ static int new_cmd(int argc, const char **argv) {
     };
     argc = parse_options(options, 0, argc, argv);
     if (argc != 1) {
-        error("Usage: " CPM_NAME " new <name>\n");
+        error("Usage: " CTUFF_NAME " new <name>\n");
         return -1;
     }
 
@@ -491,7 +491,7 @@ static int new_cmd(int argc, const char **argv) {
         return -1;
     }
 
-    char *dir = str_format("%s%s%s", global.cwd, CPM_PATH_SEP, name);
+    char *dir = str_format("%s%s%s", global.cwd, CTUFF_PATH_SEP, name);
     if (!dir)
         return -1;
 

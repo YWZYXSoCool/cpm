@@ -1,5 +1,5 @@
-#ifndef CPM_FS_H
-#define CPM_FS_H
+#ifndef CTUFF_FS_H
+#define CTUFF_FS_H
 
 char *read_file(const char *path);
 int write_file(const char *path, const char *content);

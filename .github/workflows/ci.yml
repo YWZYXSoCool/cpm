@@ -30,26 +30,26 @@ jobs:
           git clone --depth 1 https://github.com/cofyc/argparse.git vendor/argparse
           git clone --depth 1 https://github.com/DaveGamble/cJSON.git vendor/cJSON
 
-      - name: Bootstrap cpm
+      - name: Bootstrap ctuff
         run: |
           clang -std=c23 -Wall -Wextra -D_GNU_SOURCE -DCJSON_HIDE_SYMBOLS \
             -Isrc -Ivendor/argparse -Ivendor/cJSON \
             src/*/*.c vendor/argparse/argparse.c vendor/cJSON/cJSON.c \
-            -o cpm
+            -o ctuff
 
       - name: Install dependencies
         run: |
-          ./cpm --version
-          ./cpm install
+          ./ctuff --version
+          ./ctuff install
 
       - name: Build and run
         run: |
-          ./cpm build
-          ./cpm build --release
-          ./cpm run
+          ./ctuff build
+          ./ctuff build --release
+          ./ctuff run
 
       - name: Check formatting
-        run: ./cpm fmt --check
+        run: ./ctuff fmt --check
 
       - name: Static analysis
         run: |
@@ -60,7 +60,7 @@ jobs:
           done
 
       - name: Clean
-        run: ./cpm clean
+        run: ./ctuff clean
 
   windows:
     name: Windows / clang
@@ -75,18 +75,35 @@ jobs:
             if (Test-Path (Join-Path $p "clang.exe")) { echo $p >> $env:GITHUB_PATH }
           }
 
+      - name: Set up MSVC toolchain
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Check toolchain
         shell: bash
         run: clang --version
 
+      - name: Fetch vendor dependencies
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/cofyc/argparse.git vendor/argparse
+          git clone --depth 1 https://github.com/DaveGamble/cJSON.git vendor/cJSON
+
+      - name: Bootstrap ctuff
+        shell: bash
+        run: |
+          clang -std=c23 -Wall -Wextra -D_GNU_SOURCE -DCJSON_HIDE_SYMBOLS \
+            -Isrc -Ivendor/argparse -Ivendor/cJSON \
+            src/*/*.c vendor/argparse/argparse.c vendor/cJSON/cJSON.c \
+            -o ctuff.exe
+
       - name: Install dependencies
         shell: bash
         run: |
-          ./fixed/cpm.exe --version
-          ./fixed/cpm.exe install
+          ./ctuff.exe --version
+          ./ctuff.exe install
 
       - name: Build and run
         shell: bash
         run: |
-          ./fixed/cpm.exe build
-          ./fixed/cpm.exe run
+          ./ctuff.exe build
+          ./ctuff.exe run

@@ -1,10 +1,10 @@
-#ifndef CPM_COMMAND_H
-#define CPM_COMMAND_H
+#ifndef CTUFF_COMMAND_H
+#define CTUFF_COMMAND_H
 
 #include "argparse.h"
 
-#define CPM_NAME "cpm"
-#define CPM_VERSION "0.0.1"
+#define CTUFF_NAME "ctuff"
+#define CTUFF_VERSION "0.0.1"
 
 typedef struct {
     char *cwd;

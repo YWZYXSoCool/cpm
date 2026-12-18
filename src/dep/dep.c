@@ -36,25 +36,25 @@ static int check_name(const char *name) {
 }
 
 static char *vendor_path(const char *name) {
-    return str_format("%s%s%s", VENDOR_DIR, CPM_PATH_SEP, name);
+    return str_format("%s%s%s", VENDOR_DIR, CTUFF_PATH_SEP, name);
 }
 
 static char *vendor_file(const char *name, const char *file) {
-    return str_format("%s%s%s%s%s", VENDOR_DIR, CPM_PATH_SEP, name,
-                      CPM_PATH_SEP, file);
+    return str_format("%s%s%s%s%s", VENDOR_DIR, CTUFF_PATH_SEP, name,
+                      CTUFF_PATH_SEP, file);
 }
 
 static cJSON *load_config(void) {
-    char *content = read_file(CPM_NAME ".json");
+    char *content = read_file(CTUFF_NAME ".json");
     if (!content) {
-        error("Cannot open '" CPM_NAME ".json'\n");
+        error("Cannot open '" CTUFF_NAME ".json'\n");
         return NULL;
     }
 
     cJSON *config = cJSON_Parse(content);
     free(content);
     if (!config)
-        error("Cannot parse '" CPM_NAME ".json'\n");
+        error("Cannot parse '" CTUFF_NAME ".json'\n");
     return config;
 }
 
@@ -63,7 +63,7 @@ static int save_config(const cJSON *config) {
     if (!text)
         return -1;
 
-    FILE *file = fopen(CPM_NAME ".json", "wb");
+    FILE *file = fopen(CTUFF_NAME ".json", "wb");
     if (!file) {
         free(text);
         return -1;
@@ -105,7 +105,7 @@ int dep_add(const char *name, const char *url) {
 
     cJSON *deps = deps_object(config, 1);
     if (!deps) {
-        error("Cannot read 'deps' in '" CPM_NAME ".json'\n");
+        error("Cannot read 'deps' in '" CTUFF_NAME ".json'\n");
         cJSON_Delete(config);
         return -1;
     }
@@ -130,12 +130,12 @@ int dep_add(const char *name, const char *url) {
     if (dep_install(name, url) != 0)
         return -1;
 
-    char *manifest = vendor_file(name, CPM_NAME ".json");
+    char *manifest = vendor_file(name, CTUFF_NAME ".json");
     if (!manifest)
         return -1;
     if (!path_exists(manifest))
-        warn("Dependency '%s' has no '" CPM_NAME
-             ".json'; add a 'cpm' build config in deps\n",
+        warn("Dependency '%s' has no '" CTUFF_NAME
+             ".json'; add a 'ctuff' build config in deps\n",
              name);
     free(manifest);
     return 0;
@@ -158,13 +158,13 @@ int dep_remove(const char *name) {
 
     cJSON_DeleteItemFromObject(deps, name);
     if (save_config(config) != 0) {
-        error("Cannot write '" CPM_NAME ".json'\n");
+        error("Cannot write '" CTUFF_NAME ".json'\n");
         cJSON_Delete(config);
         return -1;
     }
 
     cJSON_Delete(config);
-    info("Removed '%s' from deps; run '" CPM_NAME
+    info("Removed '%s' from deps; run '" CTUFF_NAME
          " uninstall %s' to delete its files\n",
          name, name);
     return 0;
@@ -284,10 +284,10 @@ static int append_config_args(Strings *args, const char *name,
         const char *dir = ss_get(config->include_dirs, i);
         char *arg;
         if (!dir || !*dir || streq(dir, "."))
-            arg = str_format("-I%s%s%s", VENDOR_DIR, CPM_PATH_SEP, name);
+            arg = str_format("-I%s%s%s", VENDOR_DIR, CTUFF_PATH_SEP, name);
         else
-            arg = str_format("-I%s%s%s%s%s", VENDOR_DIR, CPM_PATH_SEP, name,
-                             CPM_PATH_SEP, dir);
+            arg = str_format("-I%s%s%s%s%s", VENDOR_DIR, CTUFF_PATH_SEP, name,
+                             CTUFF_PATH_SEP, dir);
         if (!arg || ss_add(args, arg) != 0) {
             free(arg);
             ret = -1;
@@ -319,8 +319,8 @@ cleanup:
 
 static int append_glob_sources(Strings *args, const char *name,
                                const char *pattern) {
-    char *full = str_format("%s%s%s%s%s", VENDOR_DIR, CPM_PATH_SEP, name,
-                            CPM_PATH_SEP, pattern);
+    char *full = str_format("%s%s%s%s%s", VENDOR_DIR, CTUFF_PATH_SEP, name,
+                            CTUFF_PATH_SEP, pattern);
     if (!full)
         return -1;
 
@@ -348,7 +348,7 @@ static int append_glob_sources(Strings *args, const char *name,
 static int append_dep_sources(Strings *args, const char *name,
                               const BuildConfig *config) {
     if (ss_len(config->sources) == 0)
-        return append_glob_sources(args, name, "src" CPM_PATH_SEP "*.c");
+        return append_glob_sources(args, name, "src" CTUFF_PATH_SEP "*.c");
 
     for (size_t i = 0; i < ss_len(config->sources); i++) {
         if (append_glob_sources(args, name, ss_get(config->sources, i)) != 0)
@@ -384,7 +384,7 @@ int dep_compile_args(Strings *args) {
             break;
         }
         if (!path_exists(vendor)) {
-            error("Dependency '%s' not installed; run '" CPM_NAME " install'\n",
+            error("Dependency '%s' not installed; run '" CTUFF_NAME " install'\n",
                   name);
             free(vendor);
             ret = -1;
@@ -392,13 +392,13 @@ int dep_compile_args(Strings *args) {
         }
         free(vendor);
 
-        char *manifest = vendor_file(name, CPM_NAME ".json");
+        char *manifest = vendor_file(name, CTUFF_NAME ".json");
         if (!manifest) {
             ret = -1;
             break;
         }
 
-        const cJSON *inline_config = cJSON_GetObjectItem(entry, "cpm");
+        const cJSON *inline_config = cJSON_GetObjectItem(entry, "ctuff");
         BuildConfig build = {0};
         if (path_exists(manifest)) {
             char *content = read_file(manifest);

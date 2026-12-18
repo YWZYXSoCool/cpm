@@ -1,5 +1,5 @@
-#ifndef CPM_BUILD_CONFIG_H
-#define CPM_BUILD_CONFIG_H
+#ifndef CTUFF_BUILD_CONFIG_H
+#define CTUFF_BUILD_CONFIG_H
 
 #include "cJSON.h"
 #include "common/strings.h"

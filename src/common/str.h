@@ -1,5 +1,5 @@
-#ifndef CPM_STR_H
-#define CPM_STR_H
+#ifndef CTUFF_STR_H
+#define CTUFF_STR_H
 
 char *str_format(const char *fmt, ...);
 char *str_dup(const char *s);

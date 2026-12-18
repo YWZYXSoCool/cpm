@@ -1,5 +1,5 @@
-#ifndef CPM_LOG_H
-#define CPM_LOG_H
+#ifndef CTUFF_LOG_H
+#define CTUFF_LOG_H
 
 #include <stdio.h>
 

@@ -54,7 +54,7 @@ static const char *find_recursive(const char *pattern) {
 #ifdef _WIN32
 static int collect_files(const char *dir, const char *file_pattern,
                          Strings *out) {
-    char *sub_pattern = str_format("%s%s*", dir, CPM_PATH_SEP);
+    char *sub_pattern = str_format("%s%s*", dir, CTUFF_PATH_SEP);
     if (!sub_pattern)
         return -1;
 
@@ -69,7 +69,7 @@ static int collect_files(const char *dir, const char *file_pattern,
         if (streq(entry.cFileName, ".") || streq(entry.cFileName, ".."))
             continue;
 
-        char *path = str_format("%s%s%s", dir, CPM_PATH_SEP, entry.cFileName);
+        char *path = str_format("%s%s%s", dir, CTUFF_PATH_SEP, entry.cFileName);
         if (!path) {
             ret = -1;
             break;
@@ -107,14 +107,14 @@ static int collect_files(const char *dir, const char *file_pattern,
         if (streq(entry->d_name, ".") || streq(entry->d_name, ".."))
             continue;
 
-        char *path = str_format("%s%s%s", dir, CPM_PATH_SEP, entry->d_name);
+        char *path = str_format("%s%s%s", dir, CTUFF_PATH_SEP, entry->d_name);
         if (!path) {
             ret = -1;
             break;
         }
 
-        CPM_STAT_TYPE st;
-        if (CPM_STAT_FUNC(path, &st) == 0 && S_ISDIR(st.st_mode)) {
+        CTUFF_STAT_TYPE st;
+        if (CTUFF_STAT_FUNC(path, &st) == 0 && S_ISDIR(st.st_mode)) {
             ret = collect_files(path, file_pattern, out);
             free(path);
         } else if (wildcard_match(file_pattern, entry->d_name)) {

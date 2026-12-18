@@ -25,7 +25,7 @@ static struct argparse_option global_options[] = {
 };
 
 static const char *const global_usage_lines[] = {
-    CPM_NAME " [global options] <command> [command options] [args...]",
+    CTUFF_NAME " [global options] <command> [command options] [args...]",
     NULL,
 };
 
@@ -119,7 +119,7 @@ int main(int argc, const char **argv) {
     }
 
     if (show_version) {
-        printf(CPM_NAME " v" CPM_VERSION "\n");
+        printf(CTUFF_NAME " v" CTUFF_VERSION "\n");
         return 0;
     }
 

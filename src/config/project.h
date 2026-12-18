@@ -1,5 +1,5 @@
-#ifndef CPM_PROJECT_H
-#define CPM_PROJECT_H
+#ifndef CTUFF_PROJECT_H
+#define CTUFF_PROJECT_H
 
 #include "config/build_config.h"
 
