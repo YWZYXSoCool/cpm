@@ -135,7 +135,7 @@ int main(int argc, const char **argv) {
         if (!streq(cmd_str, cmd.name))
             continue;
 
-        return cmd.fn(argc, argv);
+        return cmd.handler(argc, argv);
     }
 
     error("Unknown command: %s\n", cmd_str);

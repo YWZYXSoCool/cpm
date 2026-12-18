@@ -165,7 +165,7 @@ cleanup:
     return ret;
 }
 
-static int build_cmd(int argc, const char **argv) {
+static int build_handler(int argc, const char **argv) {
     int use_release = 0;
 
     struct argparse_option options[] = {
@@ -178,7 +178,7 @@ static int build_cmd(int argc, const char **argv) {
     return run_build(use_release, NULL);
 }
 
-static int clean_cmd(int argc, const char **argv) {
+static int clean_hanlder(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -204,7 +204,7 @@ static int clean_cmd(int argc, const char **argv) {
     return result;
 }
 
-static int run_cmd(int argc, const char **argv) {
+static int run_handler(int argc, const char **argv) {
     int ret = -1;
     int use_release = 0;
 
@@ -234,7 +234,7 @@ cleanup:
 }
 
 /// Command 'fmt' handler
-static int fmt_cmd(int argc, const char **argv) {
+static int fmt_handler(int argc, const char **argv) {
     int ret = -1;
     int check_only = 0;
     AUTO(Strings) Strings sources = {0};
@@ -276,7 +276,7 @@ cleanup:
     return ret;
 }
 
-static int add_cmd(int argc, const char **argv) {
+static int add_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -288,7 +288,7 @@ static int add_cmd(int argc, const char **argv) {
     return dep_add(argv[0], argv[1]);
 }
 
-static int remove_cmd(int argc, const char **argv) {
+static int remove_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -300,7 +300,7 @@ static int remove_cmd(int argc, const char **argv) {
     return dep_remove(argv[0]);
 }
 
-static int install_cmd(int argc, const char **argv) {
+static int install_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -312,7 +312,7 @@ static int install_cmd(int argc, const char **argv) {
     return dep_install_all();
 }
 
-static int uninstall_cmd(int argc, const char **argv) {
+static int uninstall_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -446,7 +446,7 @@ static int init_in_dir(const char *dir, const char *name) {
     return ret;
 }
 
-static int init_cmd(int argc, const char **argv) {
+static int init_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -467,7 +467,7 @@ static int init_cmd(int argc, const char **argv) {
     return ret;
 }
 
-static int new_cmd(int argc, const char **argv) {
+static int new_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -499,16 +499,16 @@ static int new_cmd(int argc, const char **argv) {
 }
 
 Command commands[] = {
-    {"build", "build the project", build_cmd},
-    {"clean", "remove build outputs", clean_cmd},
-    {"run", "build and run the project", run_cmd},
-    {"fmt", "format sources with clang-format", fmt_cmd},
-    {"add", "declare a dependency", add_cmd},
-    {"remove", "remove a dependency declaration", remove_cmd},
-    {"install", "install declared dependencies", install_cmd},
-    {"i", "alias for install", install_cmd},
-    {"uninstall", "delete installed dependency files", uninstall_cmd},
-    {"new", "create a new project directory", new_cmd},
-    {"init", "initialize a project in the current directory", init_cmd},
+    {"build", "build the project", build_handler},
+    {"clean", "remove build outputs", clean_hanlder},
+    {"run", "build and run the project", run_handler},
+    {"fmt", "format sources with clang-format", fmt_handler},
+    {"add", "declare a dependency", add_handler},
+    {"remove", "remove a dependency declaration", remove_handler},
+    {"install", "install declared dependencies", install_handler},
+    {"i", "alias for install", install_handler},
+    {"uninstall", "delete installed dependency files", uninstall_handler},
+    {"new", "create a new project directory", new_handler},
+    {"init", "initialize a project in the current directory", init_handler},
 };
 int command_count = sizeof(commands) / sizeof(commands[0]);

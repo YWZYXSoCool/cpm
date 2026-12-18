@@ -14,12 +14,12 @@ typedef struct {
 
 extern Global global;
 
-typedef int (*CommandFn)(int argc, const char **argv);
+typedef int (*CommandHanlder)(int argc, const char **argv);
 
 typedef struct {
     const char *name;
     const char *brief;
-    CommandFn fn;
+    CommandHanlder handler;
 } Command;
 
 extern Command commands[];
