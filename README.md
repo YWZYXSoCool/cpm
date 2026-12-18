@@ -7,7 +7,7 @@ A hobbyist package manager for C — ready to use out of the box and extensible.
 - [ ] Dependency system
   - [x] Pulling by git
   - [ ] Version parsing
-- [x] Meta-building
+- [ ] Meta-building
 - [x] Debug/Release division
 - [x] Building itself
 - [ ] Extension system
@@ -66,10 +66,10 @@ It will create a dir named `hello-world`. If you run it, it will output `Hello w
 | clean       | Clean the `build` dir                                                |
 | run         | Build and run the executable file                                    |
 | fmt         | Format or check the project                                          |
-| add         | Add a dependency into `ctuff.json`                                     |
-| remove      | Remove a dependency from `ctuff.json`                                  |
+| add         | Add a dependency into `ctuff.json`                                   |
+| remove      | Remove a dependency from `ctuff.json`                                |
 | install / i | Install a dependency in `ctuff.json` if it isn't in the `vendor` dir |
-| uninstall   | Uninstall a dependency in `ctuff.json`                                 |
+| uninstall   | Uninstall a dependency in `ctuff.json`                               |
 | new         | Create a new project directory                                       |
 | init        | Initialize a project in the current directory                        |
 
