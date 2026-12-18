@@ -6,10 +6,10 @@
 
 typedef struct {
     char *cc;
-    Strings *cflags;
-    Strings *defines;
-    Strings *include_dirs;
-    Strings *sources;
+    Strings cflags;
+    Strings defines;
+    Strings include_dirs;
+    Strings sources;
 } BuildConfig;
 
 int build_config_from_json(const cJSON *json, BuildConfig *out);

@@ -8,16 +8,17 @@
 
 #include "argparse.h"
 #include "cJSON.h"
+#include "cleanup.h"
 #include "cli/command.h"
-#include "log.h"
-#include "str.h"
-#include "strings.h"
 #include "config/project.h"
 #include "dep/dep.h"
+#include "log.h"
 #include "platform/file_glob.h"
 #include "platform/fs.h"
 #include "platform/platform.h"
 #include "platform/process.h"
+#include "str.h"
+#include "strings.h"
 
 #define BUILD_DIR "build"
 #define DEBUG_DIR "debug"
@@ -39,11 +40,12 @@ int parse_options(struct argparse_option *options, int flags, int argc,
 }
 
 static int collect_project_sources(const BuildConfig *build, Strings *sources) {
-    if (ss_len(build->sources) == 0)
-        return glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.c", sources);
+    if (ss_len(&build->sources) == 0)
+        return glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.c",
+                           sources);
 
-    for (size_t i = 0; i < ss_len(build->sources); i++) {
-        if (glob_expand(ss_get(build->sources, i), sources) != 0)
+    for (size_t i = 0; i < ss_len(&build->sources); i++) {
+        if (glob_expand(ss_get(&build->sources, i), sources) != 0)
             return -1;
     }
     return 0;
@@ -53,14 +55,14 @@ static int run_build(int use_release, char **artifact) {
     int ret = -1;
     const char *cwd = global.cwd;
 
-    Project *project = NULL;
-    Strings *sources = ss_new();
-    Strings *compile_args = NULL;
+    AUTO(Project) Project project = {0};
+    AUTO(Strings) Strings sources = {0};
+    AUTO(Strings) Strings compile_args = {0};
     char *artifact_path = NULL;
     char *target_dir = NULL;
 
-    target_dir = str_format("%s" CTUFF_PATH_SEP BUILD_DIR CTUFF_PATH_SEP "%s", cwd,
-                            use_release ? RELEASE_DIR : DEBUG_DIR);
+    target_dir = str_format("%s" CTUFF_PATH_SEP BUILD_DIR CTUFF_PATH_SEP "%s",
+                            cwd, use_release ? RELEASE_DIR : DEBUG_DIR);
     if (!target_dir) {
         error("Cannot build target directory path\n");
         goto cleanup;
@@ -71,83 +73,78 @@ static int run_build(int use_release, char **artifact) {
         goto cleanup;
     }
 
-    project = project_load(CTUFF_NAME ".json");
-    if (!project)
+    if (project_load(CTUFF_NAME ".json", &project) != 0)
         goto cleanup;
 
-    info("Building '%s'\n", project->name);
+    info("Building '%s'\n", project.name);
 
     artifact_path = str_format("%s" CTUFF_PATH_SEP "%s" CTUFF_EXE_SUFFIX,
-                               target_dir, project->name);
+                               target_dir, project.name);
     if (!artifact_path) {
         error("Cannot build artifact path\n");
         goto cleanup;
     }
 
-    const char *cc = global.cc ? global.cc : project->build.cc;
+    const char *cc = global.cc ? global.cc : project.build.cc;
     if (!cc) {
         error("cc(C Compiler) must be set\n");
         goto cleanup;
     }
 
-    if (collect_project_sources(&project->build, sources) != 0) {
+    if (collect_project_sources(&project.build, &sources) != 0) {
         error("Cannot enumerate source files\n");
         goto cleanup;
     }
 
-    if (ss_len(sources) == 0) {
+    if (ss_len(&sources) == 0) {
         error("No source files found\n");
         goto cleanup;
     }
 
-    compile_args = ss_new();
-    if (!compile_args) {
-        error("Cannot allocate arguments\n");
-        goto cleanup;
-    }
+    ss_init(&compile_args);
 
-    ss_add(compile_args, cc);
-    ss_add(compile_args, "-std=c23");
-    ss_add(compile_args, "-Wall");
-    ss_add(compile_args, "-Wextra");
-    ss_add(compile_args, "-o");
-    ss_add(compile_args, artifact_path);
+    ss_add(&compile_args, cc);
+    ss_add(&compile_args, "-std=c23");
+    ss_add(&compile_args, "-Wall");
+    ss_add(&compile_args, "-Wextra");
+    ss_add(&compile_args, "-o");
+    ss_add(&compile_args, artifact_path);
     if (use_release)
-        ss_add(compile_args, "-DNDEBUG");
+        ss_add(&compile_args, "-DNDEBUG");
 
-    for (size_t i = 0; i < ss_len(sources); i++)
-        ss_add(compile_args, ss_get(sources, i));
+    for (size_t i = 0; i < ss_len(&sources); i++)
+        ss_add(&compile_args, ss_get(&sources, i));
 
-    for (size_t i = 0; i < ss_len(project->build.include_dirs); i++) {
+    for (size_t i = 0; i < ss_len(&project.build.include_dirs); i++) {
         char *include =
-            str_format("-I%s", ss_get(project->build.include_dirs, i));
+            str_format("-I%s", ss_get(&project.build.include_dirs, i));
         if (!include) {
             error("Cannot build include argument\n");
             goto cleanup;
         }
-        ss_add(compile_args, include);
+        ss_add(&compile_args, include);
         free(include);
     }
 
-    for (size_t i = 0; i < ss_len(project->build.defines); i++) {
-        char *define = str_format("-D%s", ss_get(project->build.defines, i));
+    for (size_t i = 0; i < ss_len(&project.build.defines); i++) {
+        char *define = str_format("-D%s", ss_get(&project.build.defines, i));
         if (!define) {
             error("Cannot build define argument\n");
             goto cleanup;
         }
-        ss_add(compile_args, define);
+        ss_add(&compile_args, define);
         free(define);
     }
 
-    for (size_t i = 0; i < ss_len(project->build.cflags); i++)
-        ss_add(compile_args, ss_get(project->build.cflags, i));
+    for (size_t i = 0; i < ss_len(&project.build.cflags); i++)
+        ss_add(&compile_args, ss_get(&project.build.cflags, i));
 
-    if (dep_compile_args(compile_args) != 0)
+    if (dep_compile_args(&compile_args) != 0)
         goto cleanup;
 
-    ss_finalize(compile_args);
+    ss_finalize(&compile_args);
 
-    ret = run_command(ss_argv(compile_args));
+    ret = run_command(ss_argv(&compile_args));
     if (ret != 0)
         goto cleanup;
 
@@ -160,15 +157,11 @@ static int run_build(int use_release, char **artifact) {
         }
     }
 
-    info("Building '%s' successfully!\n", project->name);
+    info("Building '%s' successfully!\n", project.name);
 
 cleanup:
-    if (compile_args)
-        ss_free(compile_args);
-    ss_free(sources);
     free(artifact_path);
     free(target_dir);
-    project_free(project);
     return ret;
 }
 
@@ -215,7 +208,7 @@ static int run_cmd(int argc, const char **argv) {
     int ret = -1;
     int use_release = 0;
 
-    Strings *run_args = ss_new();
+    AUTO(Strings) Strings run_args = {0};
     char *artifact = NULL;
 
     struct argparse_option options[] = {
@@ -228,16 +221,15 @@ static int run_cmd(int argc, const char **argv) {
     if (run_build(use_release, &artifact) != 0)
         goto cleanup;
 
-    ss_add(run_args, artifact);
+    ss_add(&run_args, artifact);
     for (int i = 0; i < argc; i++)
-        ss_add(run_args, argv[i]);
-    ss_finalize(run_args);
+        ss_add(&run_args, argv[i]);
+    ss_finalize(&run_args);
 
-    ret = run_command(ss_argv(run_args));
+    ret = run_command(ss_argv(&run_args));
 
 cleanup:
     free(artifact);
-    ss_free(run_args);
     return ret;
 }
 
@@ -245,8 +237,8 @@ cleanup:
 static int fmt_cmd(int argc, const char **argv) {
     int ret = -1;
     int check_only = 0;
-    Strings *sources = ss_new();
-    Strings *fmt_args = ss_new();
+    AUTO(Strings) Strings sources = {0};
+    AUTO(Strings) Strings fmt_args = {0};
 
     struct argparse_option options[] = {
         OPT_BOOLEAN(0, "check", &check_only,
@@ -255,32 +247,32 @@ static int fmt_cmd(int argc, const char **argv) {
     };
     parse_options(options, 0, argc, argv);
 
-    if (glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.c", sources) < 0 ||
-        glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.h", sources) < 0) {
+    if (glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.c", &sources) <
+            0 ||
+        glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.h", &sources) <
+            0) {
         error("Cannot enumerate source files in 'src'\n");
         goto cleanup;
     }
 
-    if (ss_len(sources) == 0) {
+    if (ss_len(&sources) == 0) {
         info("No source files to format\n");
         ret = 0;
         goto cleanup;
     }
 
-    ss_add(fmt_args, "clang-format");
-    ss_add(fmt_args, check_only ? "--dry-run" : "-i");
+    ss_add(&fmt_args, "clang-format");
+    ss_add(&fmt_args, check_only ? "--dry-run" : "-i");
     if (check_only)
-        ss_add(fmt_args, "--Werror");
+        ss_add(&fmt_args, "--Werror");
 
-    for (size_t i = 0; i < ss_len(sources); i++)
-        ss_add(fmt_args, ss_get(sources, i));
-    ss_finalize(fmt_args);
+    for (size_t i = 0; i < ss_len(&sources); i++)
+        ss_add(&fmt_args, ss_get(&sources, i));
+    ss_finalize(&fmt_args);
 
-    ret = run_command(ss_argv(fmt_args));
+    ret = run_command(ss_argv(&fmt_args));
 
 cleanup:
-    ss_free(fmt_args);
-    ss_free(sources);
     return ret;
 }
 

@@ -1,6 +1,7 @@
 #ifndef CTUFF_PROJECT_H
 #define CTUFF_PROJECT_H
 
+#include "cleanup.h"
 #include "config/build_config.h"
 
 typedef struct {
@@ -9,7 +10,11 @@ typedef struct {
     BuildConfig build;
 } Project;
 
-Project *project_load(const char *path);
+int project_load(const char *path, Project *out);
 void project_free(Project *project);
+
+DEFINE_CLEANUP(Project) {
+    project_free(ptr);
+}
 
 #endif

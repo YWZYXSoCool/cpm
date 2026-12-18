@@ -2,8 +2,8 @@
 
 #include <stdlib.h>
 
-#include "str.h"
 #include "config/build_config.h"
+#include "str.h"
 
 static _Bool get_str_prop(const cJSON *const from, const char *key,
                           const char **out) {
@@ -35,12 +35,10 @@ int build_config_from_json(const cJSON *json, BuildConfig *out) {
         return -1;
 
     out->cc = NULL;
-    out->cflags = ss_new();
-    out->defines = ss_new();
-    out->include_dirs = ss_new();
-    out->sources = ss_new();
-    if (!out->cflags || !out->defines || !out->include_dirs || !out->sources)
-        goto fail;
+    ss_init(&out->cflags);
+    ss_init(&out->defines);
+    ss_init(&out->include_dirs);
+    ss_init(&out->sources);
 
     const char *cc;
     if (get_str_prop(json, "cc", &cc)) {
@@ -49,10 +47,10 @@ int build_config_from_json(const cJSON *json, BuildConfig *out) {
             goto fail;
     }
 
-    if (load_string_array(out->cflags, json, "cflags") != 0 ||
-        load_string_array(out->defines, json, "defines") != 0 ||
-        load_string_array(out->include_dirs, json, "include_dirs") != 0 ||
-        load_string_array(out->sources, json, "sources") != 0)
+    if (load_string_array(&out->cflags, json, "cflags") != 0 ||
+        load_string_array(&out->defines, json, "defines") != 0 ||
+        load_string_array(&out->include_dirs, json, "include_dirs") != 0 ||
+        load_string_array(&out->sources, json, "sources") != 0)
         goto fail;
 
     return 0;
@@ -66,19 +64,10 @@ void build_config_free(BuildConfig *config) {
     if (!config)
         return;
 
-    if (config->cflags)
-        ss_free(config->cflags);
-    if (config->defines)
-        ss_free(config->defines);
-    if (config->include_dirs)
-        ss_free(config->include_dirs);
-    if (config->sources)
-        ss_free(config->sources);
+    ss_free(&config->cflags);
+    ss_free(&config->defines);
+    ss_free(&config->include_dirs);
+    ss_free(&config->sources);
     free(config->cc);
-
     config->cc = NULL;
-    config->cflags = NULL;
-    config->defines = NULL;
-    config->include_dirs = NULL;
-    config->sources = NULL;
 }

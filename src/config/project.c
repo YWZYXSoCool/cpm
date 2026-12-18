@@ -1,13 +1,12 @@
 #define _CRT_SECURE_NO_WARNINGS
 
-#include <stdio.h>
 #include <stdlib.h>
 
 #include "cJSON.h"
-#include "log.h"
-#include "str.h"
 #include "config/project.h"
+#include "log.h"
 #include "platform/fs.h"
+#include "str.h"
 
 static _Bool get_str_prop(const cJSON *const from, const char *key,
                           const char **out) {
@@ -19,24 +18,18 @@ static _Bool get_str_prop(const cJSON *const from, const char *key,
     return 1;
 }
 
-Project *project_load(const char *path) {
+int project_load(const char *path, Project *out) {
     char *content = read_file(path);
     if (!content) {
         error("Cannot open '%s'\n", path);
-        return NULL;
+        return -1;
     }
 
     cJSON *config = cJSON_Parse(content);
     free(content);
     if (!config) {
         error("Cannot parse '%s'\n", path);
-        return NULL;
-    }
-
-    Project *project = calloc(1, sizeof(*project));
-    if (!project) {
-        cJSON_Delete(config);
-        return NULL;
+        return -1;
     }
 
     const char *name;
@@ -44,8 +37,8 @@ Project *project_load(const char *path) {
         error("Cannot get the name of the project\n");
         goto fail;
     }
-    project->name = str_dup(name);
-    if (!project->name)
+    out->name = str_dup(name);
+    if (!out->name)
         goto fail;
 
     const char *version;
@@ -53,8 +46,8 @@ Project *project_load(const char *path) {
         error("Cannot get the version of the project\n");
         goto fail;
     }
-    project->version = str_dup(version);
-    if (!project->version)
+    out->version = str_dup(version);
+    if (!out->version)
         goto fail;
 
     cJSON *build = cJSON_GetObjectItem(config, "build");
@@ -62,16 +55,15 @@ Project *project_load(const char *path) {
         error("Missing 'build' section in '%s'\n", path);
         goto fail;
     }
-    if (build_config_from_json(build, &project->build) != 0)
+    if (build_config_from_json(build, &out->build) != 0)
         goto fail;
 
     cJSON_Delete(config);
-    return project;
+    return 0;
 
 fail:
-    project_free(project);
     cJSON_Delete(config);
-    return NULL;
+    return -1;
 }
 
 void project_free(Project *project) {
@@ -81,5 +73,6 @@ void project_free(Project *project) {
     build_config_free(&project->build);
     free(project->name);
     free(project->version);
-    free(project);
+    project->name = NULL;
+    project->version = NULL;
 }

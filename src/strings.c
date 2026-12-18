@@ -37,15 +37,10 @@ static char *duplicate_string(const char *string) {
     return copy;
 }
 
-Strings *ss_new(void) {
-    Strings *list = malloc(sizeof(*list));
-    if (!list)
-        return NULL;
-
+void ss_init(Strings *list) {
     list->items = NULL;
     list->len = 0;
     list->cap = 0;
-    return list;
 }
 
 int ss_add(Strings *list, const char *item) {
@@ -103,5 +98,7 @@ void ss_free(Strings *list) {
     for (size_t i = 0; i < list->len; i++)
         free(list->items[i]);
     free(list->items);
-    free(list);
+    list->items = NULL;
+    list->len = 0;
+    list->cap = 0;
 }

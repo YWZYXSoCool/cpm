@@ -6,15 +6,15 @@
 
 #include "cJSON.h"
 #include "cli/command.h"
-#include "log.h"
-#include "str.h"
-#include "strings.h"
 #include "config/build_config.h"
 #include "dep/dep.h"
+#include "log.h"
 #include "platform/file_glob.h"
 #include "platform/fs.h"
 #include "platform/platform.h"
 #include "platform/process.h"
+#include "str.h"
+#include "strings.h"
 
 static int valid_name(const char *name) {
     if (!name || !*name)
@@ -280,8 +280,8 @@ cleanup:
 static int append_config_args(Strings *args, const char *name,
                               const BuildConfig *config) {
     int ret = 0;
-    for (size_t i = 0; i < ss_len(config->include_dirs); i++) {
-        const char *dir = ss_get(config->include_dirs, i);
+    for (size_t i = 0; i < ss_len(&config->include_dirs); i++) {
+        const char *dir = ss_get(&config->include_dirs, i);
         char *arg;
         if (!dir || !*dir || streq(dir, "."))
             arg = str_format("-I%s%s%s", VENDOR_DIR, CTUFF_PATH_SEP, name);
@@ -296,8 +296,8 @@ static int append_config_args(Strings *args, const char *name,
         free(arg);
     }
 
-    for (size_t i = 0; i < ss_len(config->defines); i++) {
-        char *arg = str_format("-D%s", ss_get(config->defines, i));
+    for (size_t i = 0; i < ss_len(&config->defines); i++) {
+        char *arg = str_format("-D%s", ss_get(&config->defines, i));
         if (!arg || ss_add(args, arg) != 0) {
             free(arg);
             ret = -1;
@@ -306,8 +306,8 @@ static int append_config_args(Strings *args, const char *name,
         free(arg);
     }
 
-    for (size_t i = 0; i < ss_len(config->cflags); i++) {
-        if (ss_add(args, ss_get(config->cflags, i)) != 0) {
+    for (size_t i = 0; i < ss_len(&config->cflags); i++) {
+        if (ss_add(args, ss_get(&config->cflags, i)) != 0) {
             ret = -1;
             goto cleanup;
         }
@@ -324,34 +324,31 @@ static int append_glob_sources(Strings *args, const char *name,
     if (!full)
         return -1;
 
-    Strings *files = ss_new();
+    AUTO(Strings) Strings files = {0};
     int ret = 0;
-    if (!files) {
-        ret = -1;
-    } else if (glob_expand(full, files) != 0) {
+    if (glob_expand(full, &files) != 0) {
         error("Cannot enumerate source files of '%s'\n", name);
         ret = -1;
     } else {
-        for (size_t i = 0; i < ss_len(files); i++) {
-            if (ss_add(args, ss_get(files, i)) != 0) {
+        for (size_t i = 0; i < ss_len(&files); i++) {
+            if (ss_add(args, ss_get(&files, i)) != 0) {
                 ret = -1;
                 break;
             }
         }
     }
 
-    ss_free(files);
     free(full);
     return ret;
 }
 
 static int append_dep_sources(Strings *args, const char *name,
                               const BuildConfig *config) {
-    if (ss_len(config->sources) == 0)
+    if (ss_len(&config->sources) == 0)
         return append_glob_sources(args, name, "src" CTUFF_PATH_SEP "*.c");
 
-    for (size_t i = 0; i < ss_len(config->sources); i++) {
-        if (append_glob_sources(args, name, ss_get(config->sources, i)) != 0)
+    for (size_t i = 0; i < ss_len(&config->sources); i++) {
+        if (append_glob_sources(args, name, ss_get(&config->sources, i)) != 0)
             return -1;
     }
     return 0;
@@ -384,7 +381,8 @@ int dep_compile_args(Strings *args) {
             break;
         }
         if (!path_exists(vendor)) {
-            error("Dependency '%s' not installed; run '" CTUFF_NAME " install'\n",
+            error("Dependency '%s' not installed; run '" CTUFF_NAME
+                  " install'\n",
                   name);
             free(vendor);
             ret = -1;
