@@ -14,9 +14,9 @@
 #    include <sys/types.h>
 #endif
 
-#include "str.h"
 #include "platform/file_glob.h"
 #include "platform/platform.h"
+#include "str.h"
 
 static int wildcard_match(const char *pattern, const char *name) {
     const char *p = pattern;

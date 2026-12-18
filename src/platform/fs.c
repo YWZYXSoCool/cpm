@@ -21,9 +21,9 @@
 #endif
 
 #include "log.h"
-#include "str.h"
 #include "platform/fs.h"
 #include "platform/platform.h"
+#include "str.h"
 
 char *read_file(const char *path) {
     FILE *file = fopen(path, "rb");
