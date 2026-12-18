@@ -102,9 +102,9 @@ enum {
     CTUFF_ERR_SEGMENT_SIZE = 100
 };
 
-_Static_assert(CTUFF_ERR_CLI_BUILD_FAILED <
-                   CTUFF_ERR_CLI + CTUFF_ERR_SEGMENT_SIZE,
-               "last error segment overflowed");
+static_assert(CTUFF_ERR_CLI_BUILD_FAILED <
+                  CTUFF_ERR_CLI + CTUFF_ERR_SEGMENT_SIZE,
+              "last error segment overflowed");
 
 int ctuff_exit_code(CtuffErr err) {
     if (err == CTUFF_OK)

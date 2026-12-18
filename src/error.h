@@ -1,6 +1,7 @@
 #ifndef CTUFF_ERROR_H
 #define CTUFF_ERROR_H
 
+#include <assert.h>
 #include <stdarg.h>
 
 typedef enum {
@@ -43,7 +44,7 @@ typedef enum {
     CTUFF_EXIT_UNKNOWN = 6,
 } CtuffExitCode;
 
-_Static_assert(CTUFF_EXIT_UNKNOWN < 256, "exit codes must fit in 8 bits");
+static_assert(CTUFF_EXIT_UNKNOWN < 256, "exit codes must fit in 8 bits");
 
 #define CTUFF_ERR_MSG_SIZE 512
 
