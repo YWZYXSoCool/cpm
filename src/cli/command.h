@@ -14,12 +14,12 @@ typedef struct {
 
 extern Global global;
 
-typedef int (*CommandHanlder)(int argc, const char **argv);
+typedef int (*CommandHandler)(int argc, const char **argv);
 
 typedef struct {
     const char *name;
     const char *brief;
-    CommandHanlder handler;
+    CommandHandler handler;
 } Command;
 
 extern Command commands[];
@@ -27,5 +27,8 @@ extern int command_count;
 
 int parse_options(struct argparse_option *options, int flags, int argc,
                   const char **argv);
+
+int new_handler(int argc, const char **argv);
+int init_handler(int argc, const char **argv);
 
 #endif

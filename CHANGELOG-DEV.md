@@ -12,8 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `src/cleanup.h`: cleanup attribute macros (`DEFINE_CLEANUP`, `AUTO`) for scope-based release.
 - `src/error.h` / `src/error.c`: segmented `CtuffErr` codes, `ctuff_err_msg`, `ctuff_err_set`, `ctuff_err_fmt`, `ctuff_last_msg` and `g_last_err`.
 - `CtuffExitCode`: map error categories to 8-bit process exit codes for CI.
+- `src/build/build.h` / `src/build/build.c`: `ctuff_build`, the build engine moved out of `src/cli/command.c`; owns target dir resolution, source collection, compiler invocation and artifact hand-off.
+- `src/cli/cmd_new.c`: `new_handler`, `init_handler` and project scaffolding helpers (`dir_name`, `valid_dir_name`, `create_default_config`, `init_in_dir`).
 
-### Chanaged
+### Changed
 
 - Rename `cpm` to `ctuff`
 - Flatten `src/common/` into `src/`
@@ -22,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sort includes in source files.
 - Replace hand-written `error(...)` reporting and `return -1` with `CtuffErr` codes; print `ctuff_last_msg()` from a single exit point in `main`.
 - Fill local temporaries in `project_load` / `build_config_from_json` and transfer ownership to `out` only on success.
+- Replace `_Static_assert` with `static_assert` in `error.h` and `error.c`
+- Split `src/cli/command.c` (505 -> 207 lines); it now keeps only `parse_options`, `Global` / `g_log_verbose`, the remaining handlers and the `commands[]` table.
+- Replace `run_build` with `ctuff_build`; keep `collect_project_sources` file-local in `src/build/build.c`.
+- Declare `new_handler` / `init_handler` in `src/cli/command.h`.
+- Rename `CommandHanlder` to `CommandHandler`, fix `clean_hanlder` -> `clean_handler`.
+- Anchor the build output pattern in `.gitignore` as `/build/` so `src/build/` is no longer ignored.
 
 ### Removed
 
