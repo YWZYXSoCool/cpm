@@ -98,14 +98,6 @@ const char *ctuff_last_msg(void) {
     return ctuff_err_msg(g_last_err);
 }
 
-enum {
-    CTUFF_ERR_SEGMENT_SIZE = 100
-};
-
-static_assert(CTUFF_ERR_CLI_BUILD_FAILED <
-                  CTUFF_ERR_CLI + CTUFF_ERR_SEGMENT_SIZE,
-              "last error segment overflowed");
-
 int ctuff_exit_code(CtuffErr err) {
     if (err == CTUFF_OK)
         return CTUFF_EXIT_OK;

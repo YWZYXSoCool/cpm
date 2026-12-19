@@ -4,6 +4,10 @@
 #include <assert.h>
 #include <stdarg.h>
 
+enum {
+    CTUFF_ERR_SEGMENT_SIZE = 100
+};
+
 typedef enum {
     CTUFF_OK = 0,
     CTUFF_ERR_NOMEM = 1,
@@ -45,6 +49,9 @@ typedef enum {
 } CtuffExitCode;
 
 static_assert(CTUFF_EXIT_UNKNOWN < 256, "exit codes must fit in 8 bits");
+static_assert(CTUFF_ERR_CLI_BUILD_FAILED <
+                  CTUFF_ERR_CLI + CTUFF_ERR_SEGMENT_SIZE,
+              "last error segment overflowed");
 
 #define CTUFF_ERR_MSG_SIZE 512
 
