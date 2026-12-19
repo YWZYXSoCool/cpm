@@ -22,7 +22,8 @@
 #define DEBUG_DIR "debug"
 #define RELEASE_DIR "release"
 
-static int collect_project_sources(const BuildConfig *build, Strings *sources) {
+static CtuffErr collect_project_sources(const BuildConfig *build,
+                                        Strings *sources) {
     if (ss_len(&build->sources) == 0)
         return glob_expand("src" CTUFF_PATH_SEP "**" CTUFF_PATH_SEP "*.c",
                            sources);
@@ -34,7 +35,7 @@ static int collect_project_sources(const BuildConfig *build, Strings *sources) {
     return CTUFF_OK;
 }
 
-int ctuff_build(int use_release, char **artifact) {
+CtuffErr ctuff_build(int use_release, char **artifact) {
     const char *cwd = global.cwd;
 
     AUTO(Project) Project project = {0};

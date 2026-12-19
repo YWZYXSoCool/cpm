@@ -5,7 +5,7 @@
 #include "error.h"
 #include "strings.h"
 
-static int strings_grow(Strings *list, size_t extra) {
+static CtuffErr strings_grow(Strings *list, size_t extra) {
     if (extra > SIZE_MAX - list->len)
         return ctuff_err_set(CTUFF_ERR_NOMEM);
     if (list->len + extra <= list->cap)
@@ -44,7 +44,7 @@ void ss_init(Strings *list) {
     list->cap = 0;
 }
 
-int ss_add(Strings *list, const char *item) {
+CtuffErr ss_add(Strings *list, const char *item) {
     if (!list || !item)
         return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
     if (strings_grow(list, 1) != 0)
@@ -58,7 +58,7 @@ int ss_add(Strings *list, const char *item) {
     return CTUFF_OK;
 }
 
-int ss_adopt(Strings *list, char *item) {
+CtuffErr ss_adopt(Strings *list, char *item) {
     if (!list)
         return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
     if (strings_grow(list, 1) != 0)
@@ -68,7 +68,7 @@ int ss_adopt(Strings *list, char *item) {
     return CTUFF_OK;
 }
 
-int ss_finalize(Strings *list) {
+CtuffErr ss_finalize(Strings *list) {
     if (!list)
         return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
     if (list->len > 0 && list->items[list->len - 1] == NULL)

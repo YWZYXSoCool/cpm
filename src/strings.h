@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 #include "cleanup.h"
+#include "error.h"
 
 typedef struct {
     char **items;
@@ -12,9 +13,9 @@ typedef struct {
 } Strings;
 
 void ss_init(Strings *list);
-int ss_add(Strings *list, const char *item);
-int ss_adopt(Strings *list, char *item);
-int ss_finalize(Strings *list);
+CtuffErr ss_add(Strings *list, const char *item);
+CtuffErr ss_adopt(Strings *list, char *item);
+CtuffErr ss_finalize(Strings *list);
 const char *const *ss_argv(const Strings *list);
 size_t ss_len(const Strings *list);
 const char *ss_get(const Strings *list, size_t index);

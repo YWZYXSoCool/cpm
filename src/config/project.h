@@ -3,6 +3,7 @@
 
 #include "cleanup.h"
 #include "config/build_config.h"
+#include "error.h"
 
 typedef struct {
     char *name;
@@ -10,7 +11,7 @@ typedef struct {
     BuildConfig build;
 } Project;
 
-int project_load(const char *path, Project *out);
+CtuffErr project_load(const char *path, Project *out);
 void project_free(Project *project);
 
 DEFINE_CLEANUP(Project) {

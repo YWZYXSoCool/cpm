@@ -61,6 +61,6 @@ const char *ctuff_err_msg(CtuffErr err);
 CtuffErr ctuff_err_set(CtuffErr err);
 CtuffErr ctuff_err_fmt(CtuffErr err, const char *fmt, ...);
 const char *ctuff_last_msg(void);
-int ctuff_exit_code(CtuffErr err);
+CtuffExitCode ctuff_exit_code(CtuffErr err);
 
 #endif

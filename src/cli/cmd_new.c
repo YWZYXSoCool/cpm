@@ -46,7 +46,7 @@ static int valid_dir_name(const char *name) {
     return 1;
 }
 
-static int create_default_config(const char *dir, const char *name) {
+static CtuffErr create_default_config(const char *dir, const char *name) {
     AUTO_FREE char *path =
         str_format("%s%s" CTUFF_NAME ".json", dir, CTUFF_PATH_SEP);
     if (!path)
@@ -110,7 +110,7 @@ static int create_default_config(const char *dir, const char *name) {
     return CTUFF_OK;
 }
 
-static int init_in_dir(const char *dir, const char *name) {
+static CtuffErr init_in_dir(const char *dir, const char *name) {
     AUTO_FREE char *src = str_format("%s%ssrc", dir, CTUFF_PATH_SEP);
     if (!src)
         return ctuff_err_set(CTUFF_ERR_NOMEM);
@@ -122,7 +122,7 @@ static int init_in_dir(const char *dir, const char *name) {
     return create_default_config(dir, name);
 }
 
-int init_handler(int argc, const char **argv) {
+CtuffErr init_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -139,7 +139,7 @@ int init_handler(int argc, const char **argv) {
     return init_in_dir(global.cwd, name);
 }
 
-int new_handler(int argc, const char **argv) {
+CtuffErr new_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };

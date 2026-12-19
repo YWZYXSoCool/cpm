@@ -36,7 +36,7 @@ int parse_options(struct argparse_option *options, int flags, int argc,
     return argparse_parse(&argparse, argc, argv);
 }
 
-static int build_handler(int argc, const char **argv) {
+static CtuffErr build_handler(int argc, const char **argv) {
     int use_release = 0;
 
     struct argparse_option options[] = {
@@ -49,7 +49,7 @@ static int build_handler(int argc, const char **argv) {
     return ctuff_build(use_release, NULL);
 }
 
-static int clean_handler(int argc, const char **argv) {
+static CtuffErr clean_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -70,7 +70,7 @@ static int clean_handler(int argc, const char **argv) {
     return CTUFF_OK;
 }
 
-static int run_handler(int argc, const char **argv) {
+static CtuffErr run_handler(int argc, const char **argv) {
     int use_release = 0;
 
     AUTO(Strings) Strings run_args = {0};
@@ -98,7 +98,7 @@ static int run_handler(int argc, const char **argv) {
 }
 
 /// Command 'fmt' handler
-static int fmt_handler(int argc, const char **argv) {
+static CtuffErr fmt_handler(int argc, const char **argv) {
     int check_only = 0;
     AUTO(Strings) Strings sources = {0};
     AUTO(Strings) Strings fmt_args = {0};
@@ -136,7 +136,7 @@ static int fmt_handler(int argc, const char **argv) {
     return CTUFF_OK;
 }
 
-static int add_handler(int argc, const char **argv) {
+static CtuffErr add_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -147,7 +147,7 @@ static int add_handler(int argc, const char **argv) {
     return dep_add(argv[0], argv[1]);
 }
 
-static int remove_handler(int argc, const char **argv) {
+static CtuffErr remove_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -158,7 +158,7 @@ static int remove_handler(int argc, const char **argv) {
     return dep_remove(argv[0]);
 }
 
-static int install_handler(int argc, const char **argv) {
+static CtuffErr install_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };
@@ -169,7 +169,7 @@ static int install_handler(int argc, const char **argv) {
     return dep_install_all();
 }
 
-static int uninstall_handler(int argc, const char **argv) {
+static CtuffErr uninstall_handler(int argc, const char **argv) {
     struct argparse_option options[] = {
         OPT_END(),
     };

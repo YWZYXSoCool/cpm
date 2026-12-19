@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `append_config_args`: declare `arg` inside each loop body so it is released at the end of every iteration.
 - `src/cleanup.h`: add `CLEANUP_NAME(name)` for the `ctuff_<name>_cleanup` identifier; `DEFINE_CLEANUP` and `AUTO` now both expand through it instead of repeating the token pasting.
 - Correct `ci.yaml` and `release.yaml` so they can run correct compile command
+- Type error-returning APIs as `CtuffErr` instead of `int`: `ss_add` / `ss_adopt` / `ss_finalize`, `ctuff_build`, `CommandHandler` and its handlers, `build_config_from_json`, `project_load`, `dep_*`, `glob_expand`, `write_file`, `ensure_dir`, `remove_path`, and the internal helpers that propagate their error codes; `run_command`, `parse_options`, boolean predicates and `ctuff_exit_code` keep `int`.
 
 ### Removed
 

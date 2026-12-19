@@ -16,7 +16,8 @@ static _Bool get_str_prop(const cJSON *const from, const char *key,
     return 1;
 }
 
-static int load_string_array(Strings *out, const cJSON *from, const char *key) {
+static CtuffErr load_string_array(Strings *out, const cJSON *from,
+                                  const char *key) {
     cJSON *array = cJSON_GetObjectItem(from, key);
     if (!array)
         return CTUFF_OK;
@@ -31,7 +32,7 @@ static int load_string_array(Strings *out, const cJSON *from, const char *key) {
     return CTUFF_OK;
 }
 
-int build_config_from_json(const cJSON *json, BuildConfig *out) {
+CtuffErr build_config_from_json(const cJSON *json, BuildConfig *out) {
     if (!json || !out)
         return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
 

@@ -52,7 +52,7 @@ char *read_file(const char *path) {
     return content;
 }
 
-int write_file(const char *path, const char *content) {
+CtuffErr write_file(const char *path, const char *content) {
     if (!path || !content)
         return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
 
@@ -101,7 +101,7 @@ static int make_dir(const char *path) {
 }
 
 #ifdef _WIN32
-static int remove_entry(const char *path) {
+static CtuffErr remove_entry(const char *path) {
     DWORD attributes = GetFileAttributesA(path);
     if (attributes == INVALID_FILE_ATTRIBUTES)
         return ctuff_err_fmt(CTUFF_ERR_PLATFORM_FILE, "Cannot access '%s'",
@@ -126,7 +126,7 @@ static int remove_entry(const char *path) {
         return ctuff_err_fmt(CTUFF_ERR_PLATFORM_DIR, "Cannot enumerate '%s'",
                              path);
 
-    int result = CTUFF_OK;
+    CtuffErr result = CTUFF_OK;
     do {
         if (streq(entry.cFileName, ".") || streq(entry.cFileName, ".."))
             continue;
@@ -137,7 +137,7 @@ static int remove_entry(const char *path) {
             break;
         }
 
-        int removed = remove_entry(child);
+        CtuffErr removed = remove_entry(child);
         free(child);
         if (removed != CTUFF_OK) {
             result = g_last_err;
@@ -163,7 +163,7 @@ static int remove_callback(const char *path, const struct stat *sb, int type,
 }
 #endif
 
-int remove_path(const char *path) {
+CtuffErr remove_path(const char *path) {
 #ifdef _WIN32
     return remove_entry(path);
 #else
@@ -175,7 +175,7 @@ int remove_path(const char *path) {
 #endif
 }
 
-int ensure_dir(const char *dir) {
+CtuffErr ensure_dir(const char *dir) {
     if (!dir || !*dir)
         return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
 
@@ -186,7 +186,7 @@ int ensure_dir(const char *dir) {
     if (!tmp)
         return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    int result = CTUFF_OK;
+    CtuffErr result = CTUFF_OK;
     for (char *p = tmp + 1; *p; p++) {
         if (!is_separator(*p))
             continue;

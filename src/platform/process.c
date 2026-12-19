@@ -23,10 +23,10 @@ typedef struct {
     size_t cap;
 } StringBuilder;
 
-static int sb_reserve(StringBuilder *sb, size_t extra) {
+static CtuffErr sb_reserve(StringBuilder *sb, size_t extra) {
     size_t needed = sb->len + extra + 1;
     if (needed <= sb->cap)
-        return 0;
+        return CTUFF_OK;
 
     size_t cap = sb->cap ? sb->cap : 64;
     while (cap < needed)
@@ -38,19 +38,19 @@ static int sb_reserve(StringBuilder *sb, size_t extra) {
 
     sb->data = data;
     sb->cap = cap;
-    return 0;
+    return CTUFF_OK;
 }
 
-static int sb_put(StringBuilder *sb, const char *s, size_t n) {
+static CtuffErr sb_put(StringBuilder *sb, const char *s, size_t n) {
     if (sb_reserve(sb, n) != 0)
         return g_last_err;
     memcpy(sb->data + sb->len, s, n);
     sb->len += n;
     sb->data[sb->len] = '\0';
-    return 0;
+    return CTUFF_OK;
 }
 
-static int sb_put_char(StringBuilder *sb, char c) {
+static CtuffErr sb_put_char(StringBuilder *sb, char c) {
     return sb_put(sb, &c, 1);
 }
 
@@ -70,7 +70,7 @@ static int needs_quoting(const char *arg) {
 }
 
 #ifdef _WIN32
-static int append_arg(StringBuilder *sb, const char *arg) {
+static CtuffErr append_arg(StringBuilder *sb, const char *arg) {
     if (!needs_quoting(arg))
         return sb_put(sb, arg, strlen(arg));
 
@@ -109,7 +109,7 @@ static int append_arg(StringBuilder *sb, const char *arg) {
     return sb_put_char(sb, '"');
 }
 #else
-static int append_arg(StringBuilder *sb, const char *arg) {
+static CtuffErr append_arg(StringBuilder *sb, const char *arg) {
     if (!needs_quoting(arg))
         return sb_put(sb, arg, strlen(arg));
 
@@ -127,7 +127,8 @@ static int append_arg(StringBuilder *sb, const char *arg) {
 }
 #endif
 
-static int build_command_line(const char *const argv[], StringBuilder *sb) {
+static CtuffErr build_command_line(const char *const argv[],
+                                   StringBuilder *sb) {
     for (int i = 0; argv[i]; i++) {
         if (i > 0 && sb_put_char(sb, ' ') != 0)
             return g_last_err;

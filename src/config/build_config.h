@@ -2,6 +2,7 @@
 #define CTUFF_BUILD_CONFIG_H
 
 #include "cJSON.h"
+#include "error.h"
 #include "strings.h"
 
 typedef struct {
@@ -12,7 +13,7 @@ typedef struct {
     Strings sources;
 } BuildConfig;
 
-int build_config_from_json(const cJSON *json, BuildConfig *out);
+CtuffErr build_config_from_json(const cJSON *json, BuildConfig *out);
 void build_config_free(BuildConfig *config);
 
 DEFINE_CLEANUP(BuildConfig) {

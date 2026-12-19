@@ -30,7 +30,7 @@ static int valid_name(const char *name) {
     return 1;
 }
 
-static int check_name(const char *name) {
+static CtuffErr check_name(const char *name) {
     if (valid_name(name))
         return CTUFF_OK;
     return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG, "Invalid dependency name: %s",
@@ -61,7 +61,7 @@ static cJSON *load_config(void) {
     return config;
 }
 
-static int save_config(const cJSON *config) {
+static CtuffErr save_config(const cJSON *config) {
     AUTO_FREE char *text = cJSON_Print(config);
     if (!text)
         return ctuff_err_set(CTUFF_ERR_NOMEM);
@@ -95,7 +95,7 @@ static const char *dep_url(const cJSON *entry) {
     return cJSON_IsString(url) ? url->valuestring : NULL;
 }
 
-int dep_add(const char *name, const char *url) {
+CtuffErr dep_add(const char *name, const char *url) {
     if (check_name(name) != 0)
         return g_last_err;
     if (!url || !*url)
@@ -135,7 +135,7 @@ int dep_add(const char *name, const char *url) {
     return CTUFF_OK;
 }
 
-int dep_remove(const char *name) {
+CtuffErr dep_remove(const char *name) {
     if (check_name(name) != 0)
         return g_last_err;
 
@@ -158,7 +158,7 @@ int dep_remove(const char *name) {
     return CTUFF_OK;
 }
 
-int dep_install(const char *name, const char *url) {
+CtuffErr dep_install(const char *name, const char *url) {
     if (check_name(name) != 0)
         return g_last_err;
     if (!url || !*url)
@@ -183,7 +183,7 @@ int dep_install(const char *name, const char *url) {
     return CTUFF_OK;
 }
 
-int dep_install_all(void) {
+CtuffErr dep_install_all(void) {
     AUTO(cJSON) cJSON *config = load_config();
     if (!config)
         return g_last_err;
@@ -207,7 +207,7 @@ int dep_install_all(void) {
     return CTUFF_OK;
 }
 
-static int uninstall_one(const char *name) {
+static CtuffErr uninstall_one(const char *name) {
     AUTO_FREE char *dest = vendor_path(name);
     if (!dest)
         return g_last_err;
@@ -224,7 +224,7 @@ static int uninstall_one(const char *name) {
     return CTUFF_OK;
 }
 
-int dep_uninstall(const char *name) {
+CtuffErr dep_uninstall(const char *name) {
     if (name)
         return check_name(name) == CTUFF_OK ? uninstall_one(name) : g_last_err;
 
@@ -239,7 +239,7 @@ int dep_uninstall(const char *name) {
 
     cJSON *entry;
     cJSON_ArrayForEach(entry, deps) {
-        int r = check_name(entry->string);
+        CtuffErr r = check_name(entry->string);
         if (r == CTUFF_OK)
             r = uninstall_one(entry->string);
         if (r != CTUFF_OK)
@@ -249,8 +249,8 @@ int dep_uninstall(const char *name) {
     return CTUFF_OK;
 }
 
-static int append_config_args(Strings *args, const char *name,
-                              const BuildConfig *config) {
+static CtuffErr append_config_args(Strings *args, const char *name,
+                                   const BuildConfig *config) {
     for (size_t i = 0; i < ss_len(&config->include_dirs); i++) {
         const char *dir = ss_get(&config->include_dirs, i);
         AUTO_FREE char *arg = NULL;
@@ -283,8 +283,8 @@ static int append_config_args(Strings *args, const char *name,
     return CTUFF_OK;
 }
 
-static int append_glob_sources(Strings *args, const char *name,
-                               const char *pattern) {
+static CtuffErr append_glob_sources(Strings *args, const char *name,
+                                    const char *pattern) {
     AUTO_FREE char *full = str_format("%s%s%s%s%s", VENDOR_DIR, CTUFF_PATH_SEP,
                                       name, CTUFF_PATH_SEP, pattern);
     if (!full)
@@ -301,8 +301,8 @@ static int append_glob_sources(Strings *args, const char *name,
     return CTUFF_OK;
 }
 
-static int append_dep_sources(Strings *args, const char *name,
-                              const BuildConfig *config) {
+static CtuffErr append_dep_sources(Strings *args, const char *name,
+                                   const BuildConfig *config) {
     if (ss_len(&config->sources) == 0)
         return append_glob_sources(args, name, "src" CTUFF_PATH_SEP "*.c");
 
@@ -313,7 +313,7 @@ static int append_dep_sources(Strings *args, const char *name,
     return CTUFF_OK;
 }
 
-int dep_compile_args(Strings *args) {
+CtuffErr dep_compile_args(Strings *args) {
     if (!args)
         return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
 

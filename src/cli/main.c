@@ -84,8 +84,10 @@ static void build_help_description(void) {
     help_description = next;
 }
 
-/// To tell the user how to use the program
-/// Very useful if you're new (Maybe)
+/**
+ * To tell the user how to use the program.
+ * Very useful if you're new (Maybe)
+ */
 static void print_usage(void) {
     build_help_description();
 
@@ -97,7 +99,9 @@ static void print_usage(void) {
     help_description = NULL;
 }
 
-/// The entry of the program (Obviously)
+/**
+ * The entry of the program. (Obviously)
+ */
 int main(int argc, const char **argv) {
     if (argc < 2) {
         print_usage();

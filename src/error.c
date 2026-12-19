@@ -98,7 +98,7 @@ const char *ctuff_last_msg(void) {
     return ctuff_err_msg(g_last_err);
 }
 
-int ctuff_exit_code(CtuffErr err) {
+CtuffExitCode ctuff_exit_code(CtuffErr err) {
     if (err == CTUFF_OK)
         return CTUFF_EXIT_OK;
     if (err < CTUFF_OK)

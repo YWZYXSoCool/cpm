@@ -18,7 +18,7 @@ static _Bool get_str_prop(const cJSON *const from, const char *key,
     return 1;
 }
 
-int project_load(const char *path, Project *out) {
+CtuffErr project_load(const char *path, Project *out) {
     if (!path || !out)
         return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
 

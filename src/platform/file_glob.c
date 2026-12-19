@@ -53,8 +53,8 @@ static const char *find_recursive(const char *pattern) {
 }
 
 #ifdef _WIN32
-static int collect_files(const char *dir, const char *file_pattern,
-                         Strings *out) {
+static CtuffErr collect_files(const char *dir, const char *file_pattern,
+                              Strings *out) {
     char *sub_pattern = str_format("%s%s*", dir, CTUFF_PATH_SEP);
     if (!sub_pattern)
         return ctuff_err_set(CTUFF_ERR_NOMEM);
@@ -65,7 +65,7 @@ static int collect_files(const char *dir, const char *file_pattern,
     if (handle == INVALID_HANDLE_VALUE)
         return CTUFF_OK;
 
-    int ret = CTUFF_OK;
+    CtuffErr ret = CTUFF_OK;
     do {
         if (streq(entry.cFileName, ".") || streq(entry.cFileName, ".."))
             continue;
@@ -96,13 +96,13 @@ static int collect_files(const char *dir, const char *file_pattern,
     return ret;
 }
 #else
-static int collect_files(const char *dir, const char *file_pattern,
-                         Strings *out) {
+static CtuffErr collect_files(const char *dir, const char *file_pattern,
+                              Strings *out) {
     DIR *dp = opendir(dir);
     if (!dp)
         return CTUFF_OK;
 
-    int ret = CTUFF_OK;
+    CtuffErr ret = CTUFF_OK;
     struct dirent *entry;
     while ((entry = readdir(dp)) != NULL) {
         if (streq(entry->d_name, ".") || streq(entry->d_name, ".."))
@@ -136,7 +136,7 @@ static int collect_files(const char *dir, const char *file_pattern,
 }
 #endif
 
-int glob_expand(const char *pattern, Strings *out) {
+CtuffErr glob_expand(const char *pattern, Strings *out) {
     const char *rec = find_recursive(pattern);
     if (!rec) {
 #ifdef _WIN32
@@ -154,7 +154,7 @@ int glob_expand(const char *pattern, Strings *out) {
         if (handle == INVALID_HANDLE_VALUE)
             return CTUFF_OK;
 
-        int ret = CTUFF_OK;
+        CtuffErr ret = CTUFF_OK;
         do {
             if (entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
                 continue;
@@ -220,7 +220,7 @@ int glob_expand(const char *pattern, Strings *out) {
     if (!root)
         return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    int ret = collect_files(root, file_pattern, out);
+    CtuffErr ret = collect_files(root, file_pattern, out);
     free(root);
     return ret;
 }
