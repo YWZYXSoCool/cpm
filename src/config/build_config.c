@@ -35,29 +35,24 @@ int build_config_from_json(const cJSON *json, BuildConfig *out) {
     if (!json || !out)
         return ctuff_err_set(CTUFF_ERR_INVALID_ARG);
 
-    BuildConfig config = {0};
+    AUTO(BuildConfig) BuildConfig config = {0};
 
     const char *cc;
     if (get_str_prop(json, "cc", &cc)) {
         config.cc = str_dup(cc);
-        if (!config.cc) {
-            ctuff_err_set(CTUFF_ERR_NOMEM);
-            goto fail;
-        }
+        if (!config.cc)
+            return ctuff_err_set(CTUFF_ERR_NOMEM);
     }
 
     if (load_string_array(&config.cflags, json, "cflags") != 0 ||
         load_string_array(&config.defines, json, "defines") != 0 ||
         load_string_array(&config.include_dirs, json, "include_dirs") != 0 ||
         load_string_array(&config.sources, json, "sources") != 0)
-        goto fail;
+        return g_last_err;
 
     *out = config;
+    config = (BuildConfig){0};
     return CTUFF_OK;
-
-fail:
-    build_config_free(&config);
-    return g_last_err;
 }
 
 void build_config_free(BuildConfig *config) {

@@ -2,9 +2,9 @@
 
 #include <stdlib.h>
 
-#include "cJSON.h"
 #include "config/project.h"
 #include "error.h"
+#include "json.h"
 #include "platform/fs.h"
 #include "str.h"
 
@@ -26,54 +26,39 @@ int project_load(const char *path, Project *out) {
     if (!content)
         return ctuff_err_fmt(CTUFF_ERR_CONFIG_OPEN, "Cannot open '%s'", path);
 
-    cJSON *config = cJSON_Parse(content);
+    AUTO(cJSON) cJSON *config = cJSON_Parse(content);
     free(content);
     if (!config)
         return ctuff_err_fmt(CTUFF_ERR_CONFIG_PARSE, "Cannot parse '%s'", path);
 
-    Project project = {0};
+    AUTO(Project) Project project = {0};
 
     const char *name;
-    if (!get_str_prop(config, "name", &name)) {
-        ctuff_err_fmt(CTUFF_ERR_CONFIG_MISSING_FIELD, "Missing 'name' in '%s'",
-                      path);
-        goto fail;
-    }
+    if (!get_str_prop(config, "name", &name))
+        return ctuff_err_fmt(CTUFF_ERR_CONFIG_MISSING_FIELD,
+                             "Missing 'name' in '%s'", path);
     project.name = str_dup(name);
-    if (!project.name) {
-        ctuff_err_set(CTUFF_ERR_NOMEM);
-        goto fail;
-    }
+    if (!project.name)
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     const char *version;
-    if (!get_str_prop(config, "version", &version)) {
-        ctuff_err_fmt(CTUFF_ERR_CONFIG_MISSING_FIELD,
-                      "Missing 'version' in '%s'", path);
-        goto fail;
-    }
+    if (!get_str_prop(config, "version", &version))
+        return ctuff_err_fmt(CTUFF_ERR_CONFIG_MISSING_FIELD,
+                             "Missing 'version' in '%s'", path);
     project.version = str_dup(version);
-    if (!project.version) {
-        ctuff_err_set(CTUFF_ERR_NOMEM);
-        goto fail;
-    }
+    if (!project.version)
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     cJSON *build = cJSON_GetObjectItem(config, "build");
-    if (!cJSON_IsObject(build)) {
-        ctuff_err_fmt(CTUFF_ERR_CONFIG_MISSING_FIELD,
-                      "Missing 'build' section in '%s'", path);
-        goto fail;
-    }
+    if (!cJSON_IsObject(build))
+        return ctuff_err_fmt(CTUFF_ERR_CONFIG_MISSING_FIELD,
+                             "Missing 'build' section in '%s'", path);
     if (build_config_from_json(build, &project.build) != 0)
-        goto fail;
+        return g_last_err;
 
-    cJSON_Delete(config);
     *out = project;
+    project = (Project){0};
     return ctuff_err_set(CTUFF_OK);
-
-fail:
-    project_free(&project);
-    cJSON_Delete(config);
-    return g_last_err;
 }
 
 void project_free(Project *project) {

@@ -15,4 +15,8 @@ typedef struct {
 int build_config_from_json(const cJSON *json, BuildConfig *out);
 void build_config_free(BuildConfig *config);
 
+DEFINE_CLEANUP(BuildConfig) {
+    build_config_free(ptr);
+}
+
 #endif

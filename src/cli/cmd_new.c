@@ -6,9 +6,10 @@
 #include <string.h>
 
 #include "argparse.h"
-#include "cJSON.h"
+#include "cleanup.h"
 #include "cli/command.h"
 #include "error.h"
+#include "json.h"
 #include "log.h"
 #include "platform/fs.h"
 #include "platform/platform.h"
@@ -46,95 +47,79 @@ static int valid_dir_name(const char *name) {
 }
 
 static int create_default_config(const char *dir, const char *name) {
-    char *path = str_format("%s%s" CTUFF_NAME ".json", dir, CTUFF_PATH_SEP);
+    AUTO_FREE char *path =
+        str_format("%s%s" CTUFF_NAME ".json", dir, CTUFF_PATH_SEP);
     if (!path)
         return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    if (path_exists(path)) {
-        ctuff_err_fmt(CTUFF_ERR_CLI_ALREADY_EXISTS, "'%s' already exists",
-                      path);
-        free(path);
-        return g_last_err;
-    }
+    if (path_exists(path))
+        return ctuff_err_fmt(CTUFF_ERR_CLI_ALREADY_EXISTS, "'%s' already exists",
+                             path);
 
-    cJSON *config = cJSON_CreateObject();
-    char *text = NULL;
-    ctuff_err_set(CTUFF_ERR_NOMEM);
+    AUTO(cJSON) cJSON *config = cJSON_CreateObject();
     if (!config)
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     if (!cJSON_AddStringToObject(config, "name", name) ||
         !cJSON_AddStringToObject(config, "version", "0.1.0"))
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     cJSON *build = cJSON_AddObjectToObject(config, "build");
     if (!build || !cJSON_AddStringToObject(build, "cc", "clang") ||
         !cJSON_AddArrayToObject(build, "cflags") ||
         !cJSON_AddArrayToObject(build, "defines"))
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     cJSON *includes = cJSON_AddArrayToObject(build, "include_dirs");
     cJSON *sources = cJSON_AddArrayToObject(build, "sources");
     if (!includes || !sources)
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     cJSON *item = cJSON_CreateString("src");
     if (!item)
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
     if (!cJSON_AddItemToArray(includes, item)) {
         cJSON_Delete(item);
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
     }
 
     item = cJSON_CreateString("src/**/*.c");
     if (!item)
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
     if (!cJSON_AddItemToArray(sources, item)) {
         cJSON_Delete(item);
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
     }
 
     if (!cJSON_AddObjectToObject(config, "deps"))
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    text = cJSON_Print(config);
+    AUTO_FREE char *text = cJSON_Print(config);
     if (!text)
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    char *output = str_format("%s\n", text);
+    AUTO_FREE char *output = str_format("%s\n", text);
     if (!output)
-        goto cleanup;
+        return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    if (write_file(path, output) != CTUFF_OK) {
-        free(output);
-        goto cleanup;
-    }
-    free(output);
+    if (write_file(path, output) != CTUFF_OK)
+        return g_last_err;
 
     ctuff_err_set(CTUFF_OK);
     info("Created '%s'\n", path);
-
-cleanup:
-    free(text);
-    cJSON_Delete(config);
-    free(path);
-    return g_last_err;
+    return CTUFF_OK;
 }
 
 static int init_in_dir(const char *dir, const char *name) {
-    char *src = str_format("%s%ssrc", dir, CTUFF_PATH_SEP);
+    AUTO_FREE char *src = str_format("%s%ssrc", dir, CTUFF_PATH_SEP);
     if (!src)
         return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    if (ensure_dir(dir) != 0 || ensure_dir(src) != 0) {
-        ctuff_err_fmt(CTUFF_ERR_PLATFORM_DIR,
-                      "Cannot create project directories in '%s'", dir);
-    } else {
-        create_default_config(dir, name);
-    }
+    if (ensure_dir(dir) != 0 || ensure_dir(src) != 0)
+        return ctuff_err_fmt(CTUFF_ERR_PLATFORM_DIR,
+                             "Cannot create project directories in '%s'", dir);
 
-    free(src);
-    return g_last_err;
+    return create_default_config(dir, name);
 }
 
 int init_handler(int argc, const char **argv) {
@@ -146,14 +131,12 @@ int init_handler(int argc, const char **argv) {
         return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG,
                              "Usage: " CTUFF_NAME " init");
 
-    char *name = dir_name(global.cwd);
+    AUTO_FREE char *name = dir_name(global.cwd);
     if (!name)
         return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG,
                              "Cannot determine the project name");
 
-    int ret = init_in_dir(global.cwd, name);
-    free(name);
-    return ret;
+    return init_in_dir(global.cwd, name);
 }
 
 int new_handler(int argc, const char **argv) {
@@ -170,16 +153,13 @@ int new_handler(int argc, const char **argv) {
         return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG, "Invalid project name: %s",
                              name);
 
-    char *dir = str_format("%s%s%s", global.cwd, CTUFF_PATH_SEP, name);
+    AUTO_FREE char *dir = str_format("%s%s%s", global.cwd, CTUFF_PATH_SEP, name);
     if (!dir)
         return ctuff_err_set(CTUFF_ERR_NOMEM);
 
-    if (path_exists(dir)) {
-        ctuff_err_fmt(CTUFF_ERR_CLI_ALREADY_EXISTS, "'%s' already exists", dir);
-    } else {
-        init_in_dir(dir, name);
-    }
+    if (path_exists(dir))
+        return ctuff_err_fmt(CTUFF_ERR_CLI_ALREADY_EXISTS, "'%s' already exists",
+                             dir);
 
-    free(dir);
-    return g_last_err;
+    return init_in_dir(dir, name);
 }
