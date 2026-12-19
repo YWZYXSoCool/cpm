@@ -3,11 +3,12 @@
 
 #include <stdlib.h>
 
-#define DEFINE_CLEANUP(name)                                                   \
-    static inline void ctuff_##name##_cleanup(void *ptr)
+#define CLEANUP_NAME(name) ctuff_##name##_cleanup
+
+#define DEFINE_CLEANUP(name) static inline void CLEANUP_NAME(name)(void *ptr)
 
 #define CLEANUP(fn) __attribute__((cleanup(fn)))
-#define AUTO(name) CLEANUP(ctuff_##name##_cleanup)
+#define AUTO(name) CLEANUP(CLEANUP_NAME(name))
 #define AUTO_FREE CLEANUP(cleanup_free)
 
 static inline void cleanup_free(void *ptr) {

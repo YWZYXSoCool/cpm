@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Manage `target_dir`, `artifact_path`, `config`, `vendor`, `manifest`, `content`, `arg` and `full` temporaries with `AUTO_FREE` / `AUTO(cJSON)` / `AUTO(BuildConfig)` instead of manual `free`, `cJSON_Delete` and `build_config_free` at each exit point.
 - `project_load` / `build_config_from_json`: move the local `Project` / `BuildConfig` into `out` and zero it before returning, so cleanup leaves the transferred value alone.
 - `append_config_args`: declare `arg` inside each loop body so it is released at the end of every iteration.
+- `src/cleanup.h`: add `CLEANUP_NAME(name)` for the `ctuff_<name>_cleanup` identifier; `DEFINE_CLEANUP` and `AUTO` now both expand through it instead of repeating the token pasting.
 
 ### Removed
 
