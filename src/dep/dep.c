@@ -336,10 +336,10 @@ int dep_compile_args(Strings *args) {
         if (!vendor)
             return g_last_err;
         if (!path_exists(vendor))
-            return ctuff_err_fmt(CTUFF_ERR_DEP_NOT_INSTALLED,
-                                 "Dependency '%s' not installed; run '" CTUFF_NAME
-                                 " install'",
-                                 name);
+            return ctuff_err_fmt(
+                CTUFF_ERR_DEP_NOT_INSTALLED,
+                "Dependency '%s' not installed; run '" CTUFF_NAME " install'",
+                name);
 
         AUTO_FREE char *manifest = vendor_file(name, CTUFF_NAME ".json");
         if (!manifest)

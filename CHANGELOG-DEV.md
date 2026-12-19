@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `project_load` / `build_config_from_json`: move the local `Project` / `BuildConfig` into `out` and zero it before returning, so cleanup leaves the transferred value alone.
 - `append_config_args`: declare `arg` inside each loop body so it is released at the end of every iteration.
 - `src/cleanup.h`: add `CLEANUP_NAME(name)` for the `ctuff_<name>_cleanup` identifier; `DEFINE_CLEANUP` and `AUTO` now both expand through it instead of repeating the token pasting.
+- Correct `ci.yaml` and `release.yaml` so they can run correct compile command
 
 ### Removed
 

@@ -53,8 +53,8 @@ static int create_default_config(const char *dir, const char *name) {
         return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     if (path_exists(path))
-        return ctuff_err_fmt(CTUFF_ERR_CLI_ALREADY_EXISTS, "'%s' already exists",
-                             path);
+        return ctuff_err_fmt(CTUFF_ERR_CLI_ALREADY_EXISTS,
+                             "'%s' already exists", path);
 
     AUTO(cJSON) cJSON *config = cJSON_CreateObject();
     if (!config)
@@ -153,13 +153,14 @@ int new_handler(int argc, const char **argv) {
         return ctuff_err_fmt(CTUFF_ERR_INVALID_ARG, "Invalid project name: %s",
                              name);
 
-    AUTO_FREE char *dir = str_format("%s%s%s", global.cwd, CTUFF_PATH_SEP, name);
+    AUTO_FREE char *dir =
+        str_format("%s%s%s", global.cwd, CTUFF_PATH_SEP, name);
     if (!dir)
         return ctuff_err_set(CTUFF_ERR_NOMEM);
 
     if (path_exists(dir))
-        return ctuff_err_fmt(CTUFF_ERR_CLI_ALREADY_EXISTS, "'%s' already exists",
-                             dir);
+        return ctuff_err_fmt(CTUFF_ERR_CLI_ALREADY_EXISTS,
+                             "'%s' already exists", dir);
 
     return init_in_dir(dir, name);
 }
