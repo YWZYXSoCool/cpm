@@ -34,7 +34,7 @@ jobs:
         run: |
           clang -std=c23 -Wall -Wextra -D_GNU_SOURCE -DCJSON_HIDE_SYMBOLS \
             -Isrc -Ivendor/argparse -Ivendor/cJSON \
-            src/*/*.c vendor/argparse/argparse.c vendor/cJSON/cJSON.c \
+            src/*.c src/*/*.c vendor/argparse/argparse.c vendor/cJSON/cJSON.c \
             -o ctuff
 
       - name: Build release binary
@@ -74,7 +74,7 @@ jobs:
         run: |
           clang -std=c23 -Wall -Wextra -D_GNU_SOURCE -DCJSON_HIDE_SYMBOLS \
             -Isrc -Ivendor/argparse -Ivendor/cJSON \
-            src/*/*.c vendor/argparse/argparse.c vendor/cJSON/cJSON.c \
+            src/*.c src/*/*.c vendor/argparse/argparse.c vendor/cJSON/cJSON.c \
             -o ctuff.exe
 
       - name: Build release binary
